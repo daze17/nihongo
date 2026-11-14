@@ -3,6 +3,13 @@
 Duolingo-style Japanese learning app. Flutter mobile app and TypeScript packages in a Turborepo monorepo.
 See [PLAN.md](PLAN.md) for the full build plan.
 
+## Design
+
+- [Mobile app design](https://claude.ai/artifact/7j47DVn7wfRuq9QV5pow9S#page-dcb81aee8d83): every screen of the mobile app, with the colour and type foundations.
+- Logo files are in `apps/mobile/assets/brand/` (SVG) and `apps/mobile/assets/brand/png/`.
+
+The design link is private. Ask the owner for access.
+
 ## Requirements
 
 - Flutter stable, Xcode + CocoaPods, Android Studio

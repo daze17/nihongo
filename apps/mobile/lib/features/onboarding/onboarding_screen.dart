@@ -47,6 +47,12 @@ class OnboardingScreen extends ConsumerWidget {
                       ),
                       child: Column(
                         children: [
+                          Image.asset(
+                            'assets/brand/png/wordmark-white.png',
+                            height: 26,
+                            semanticLabel: 'Nihongo',
+                          ),
+                          const SizedBox(height: 18),
                           TweenAnimationBuilder<double>(
                             tween: Tween(end: state.wishMade ? 1 : 0),
                             duration: MediaQuery.disableAnimationsOf(context)

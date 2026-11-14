@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 102" width="100" height="102" role="img" aria-labelledby="t">
+  <title id="t">Nihongo mark: Daru with one eye painted</title>
+  <g>
+    <path d="M50 5C79 5 95 30 95 57C95 83 75 97 50 97C25 97 5 83 5 57C5 30 21 5 50 5Z" fill="#FF3B30"/>
+    <ellipse cx="50" cy="45" rx="28" ry="24" fill="#FFFFFF"/>
+    <path d="M28 33q9-7 17-1M55 32q8-6 17 1" stroke="#E09A00" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="38" cy="45" r="7.5" fill="#0F1222"/>
+    <circle cx="40" cy="43" r="2" fill="#FFFFFF"/>
+    <circle cx="62" cy="45" r="7" fill="#FFFFFF" stroke="#0F1222" stroke-width="2.5"/>
+    <path d="M44 58q6 5 12 0" stroke="#0F1222" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M28 78q22 12 44 0" stroke="#FFC93C" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>
