@@ -16,7 +16,7 @@ Three layers with one direction of dependency:
 - **Service** holds business rules and throws `ORPCError`. It never touches the database.
 - **Repository** (`*.repository.ts`) is the only code that imports Drizzle, and returns plain rows.
 
-Each repository method takes an optional transaction, and services combine calls with `TransactionManager.run()`. ESLint fails the build if `drizzle-orm` or the database injector is imported outside a repository.
+Each repository method takes an optional transaction, and services combine calls with `TransactionManager.run()`. Oxlint fails the build if `drizzle-orm` or the database injector is imported outside a repository.
 
 ## Alternatives considered
 

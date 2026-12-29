@@ -53,7 +53,7 @@ packages/contract    oRPC contract: every endpoint's path, input and output
 packages/db          Drizzle client, schema and migrations
 packages/content     content pipeline (dictionary data -> lesson JSON)
 packages/tsconfig    shared tsconfig presets
-packages/eslint-config
+.oxlintrc.json       shared oxlint rules (the backend extends it with its own)
 ```
 
 ## Backend layers
@@ -74,7 +74,7 @@ Backend apps live in `apps/backend/`:
 
 Both share `packages/contract`, `packages/db` and `packages/schema`.
 
-ESLint enforces this: importing `drizzle-orm` or the database injector outside a repository fails `pnpm lint`.
+Oxlint enforces this: importing `drizzle-orm` or the database injector outside a repository fails `pnpm lint`.
 
 ## Adding an endpoint
 
@@ -148,6 +148,6 @@ docker run --rm --network nihongo_default -p 3100:8080 \
   -e DATABASE_URL=postgres://nihongo:nihongo@postgres:5432/nihongo nihongo-backend-user
 ```
 
-TypeScript is pinned to 6.x because typescript-eslint and the NestJS CLI do not support TypeScript 7 yet.
+TypeScript is pinned to 6.x because the NestJS CLI does not support TypeScript 7 yet.
 
 # nihongo

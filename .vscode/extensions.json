@@ -1,7 +1,7 @@
 {
   "recommendations": [
     "Dart-Code.flutter",
-    "dbaeumer.vscode-eslint",
+    "oxc.oxc-vscode",
     "esbenp.prettier-vscode",
     "bierner.markdown-mermaid"
   ]

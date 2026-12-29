@@ -248,7 +248,6 @@ japanese_learn/
 │   ├── contract/               # TS: oRPC contract (procedures, paths, input/output)
 │   ├── db/                     # TS: Drizzle schema, migrations, db client, seed helpers
 │   ├── content/                # TS: raw data → lesson JSON + seeds packages/db
-│   ├── eslint-config/
 │   └── tsconfig/
 ├── docker-compose.yml          # local postgres + redis + minio (R2 stand-in)
 ├── .github/workflows/ci.yml
@@ -311,7 +310,7 @@ That's all you need.
   }
   ```
 - [x] Create `packages/tsconfig` with `base.json`, `nestjs.json`, `library.json`
-- [x] Create `packages/eslint-config` (typescript-eslint, shared across TS packages)
+- [x] Create `packages/eslint-config` (typescript-eslint, shared across TS packages) — later replaced by a root `.oxlintrc.json` (oxlint)
 - [x] Create `packages/schema` (TS, zod, vitest) – empty for now
 - [x] Create `packages/db` (TS, drizzle-orm, drizzle-kit, postgres driver) – empty for now
 - [x] Create `packages/content` (TS, tsx runner, vitest) – empty for now
@@ -807,5 +806,5 @@ Skip until there are many users: custom recommendation engines, training own lan
 - Keep the app usable with zero network until Phase 7, and after Phase 7 too.
 - Requirement rules live in content files with a source and `checkedAt` date, never in code.
 - Every API change starts in `packages/contract` (oRPC, with zod from `packages/schema`); regenerate the Dart client, never hand-edit it.
-- Backend layers: controller (oRPC contract) → service (business rules, never touches the DB) → repository (`*.repository.ts`, the only code that imports Drizzle). Enforced by ESLint.
+- Backend layers: controller (oRPC contract) → service (business rules, never touches the DB) → repository (`*.repository.ts`, the only code that imports Drizzle). Enforced by oxlint.
 - Migrations are forward-only and reviewed; no `drizzle-kit push` against prod.

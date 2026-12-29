@@ -15,7 +15,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "test": "vitest run --passWithNoTests",
     "openapi": "node dist/write-openapi.js"
   },
@@ -30,10 +30,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/tsconfig": "workspace:*",
     "@types/node": "^26.6.5",
-    "eslint": "^10.13.0",
     "tsup": "^8.5.1",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
