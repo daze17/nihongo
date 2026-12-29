@@ -1,4 +1,4 @@
-import { defineConfig } from "tsup";
+import { defineConfig } from "tsdown";
 
 export default defineConfig({
   // bin/* are CLI entries (top-level await), kept out of the package index.
@@ -9,9 +9,11 @@ export default defineConfig({
     "src/bin/seed.ts",
   ],
   format: ["esm"],
-  dts: true,
+  // TypeScript 7 has no classic compiler API; declarations come from its native compiler.
+  dts: { generator: "tsgo" },
+  // Keep .js / .d.ts output names (tsdown defaults to .mjs / .d.mts).
+  fixedExtension: false,
   sourcemap: true,
   clean: true,
-  splitting: true,
   treeshake: true,
 });

@@ -5,6 +5,10 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false,
+    // Apps are compiled by swc and never publish types; with declarations on, TS 7 rejects
+    // exports whose inferred type lives in a transitive dependency (TS2883).
+    "declaration": false,
+    "declarationMap": false,
     "outDir": "${configDir}/dist",
     "rootDir": "${configDir}/src"
   },

@@ -4,8 +4,9 @@
   "private": true,
   "description": "User-facing NestJS API for the mobile app: auth, sync, content, jobs",
   "scripts": {
-    "build": "nest build",
-    "dev": "nest start --watch --exec \"node --env-file-if-exists=../../../.env\"",
+    "build": "tsc -p tsconfig.build.json --noEmit && pnpm compile",
+    "compile": "swc src --out-dir dist --strip-leading-paths --delete-dir-on-start --ignore \"**/*.spec.ts\"",
+    "dev": "pnpm compile && (swc src --out-dir dist --strip-leading-paths --ignore \"**/*.spec.ts\" --watch & node --watch --env-file-if-exists=../../../.env dist/main)",
     "start": "node --env-file-if-exists=../../../.env dist/main",
     "start:prod": "node dist/main",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -16,11 +17,11 @@
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
   },
   "dependencies": {
-    "@nestjs/common": "^12.2.0",
-    "@nestjs/config": "^12.0.1",
-    "@nestjs/core": "^12.2.0",
-    "@nestjs/platform-fastify": "^12.2.0",
-    "@nestjs/terminus": "^12.1.0",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/config": "^12.1.2",
+    "@nestjs/core": "^12.8.0",
+    "@nestjs/platform-fastify": "^12.8.0",
+    "@nestjs/terminus": "^12.2.1",
     "@orpc/nest": "^1.16.1",
     "@orpc/server": "^1.16.1",
     "@repo/contract": "workspace:*",
@@ -36,9 +37,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.10",
-    "@nestjs/schematics": "^12.0.10",
-    "@nestjs/testing": "^12.2.0",
+    "@nestjs/testing": "^12.8.0",
     "@repo/tsconfig": "workspace:*",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.16.20",
@@ -49,7 +48,7 @@
     "jest": "^30.5.2",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.1",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   },
   "jest": {
     "moduleFileExtensions": [

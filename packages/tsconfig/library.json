@@ -4,9 +4,7 @@
   "compilerOptions": {
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "noEmit": true,
-    // tsup's d.ts bundler still sets `baseUrl`, which TS 6 flags as deprecated (TS5101).
-    "ignoreDeprecations": "6.0"
+    "noEmit": true
   },
   "include": ["${configDir}/src"],
   "exclude": ["${configDir}/src/**/*.test.ts"]

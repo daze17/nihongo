@@ -148,6 +148,6 @@ docker run --rm --network nihongo_default -p 3100:8080 \
   -e DATABASE_URL=postgres://nihongo:nihongo@postgres:5432/nihongo nihongo-backend-user
 ```
 
-TypeScript is pinned to 6.x because the NestJS CLI does not support TypeScript 7 yet.
+TypeScript is 7.x. The NestJS CLI does not support it yet, so the backend is compiled with swc directly (`pnpm compile`) and type-checked with `tsc`; packages are bundled with tsdown.
 
 # nihongo
