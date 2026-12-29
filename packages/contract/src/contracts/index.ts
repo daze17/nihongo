@@ -1,7 +1,9 @@
+import { authContract } from "./auth_session";
 import { contentContract } from "./content";
 import { usersContract } from "./users";
 
 export * from "./auth";
+export * from "./auth_session";
 export * from "./content";
 export * from "./users";
 
@@ -11,6 +13,7 @@ export * from "./users";
  * - openapi.json is generated from it (Dart client for apps/mobile)
  */
 export const contract = {
+  auth: authContract,
   content: contentContract,
   users: usersContract,
 };

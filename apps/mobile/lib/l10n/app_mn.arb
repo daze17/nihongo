@@ -120,10 +120,27 @@
   "accountEyebrow": "Бүртгэл",
   "signInTitle": "Нэвтэрч ахицаа хадгал",
   "signInBody": "Утас солих эсвэл ангидаа нэгдэхэд ахиц тань хадгалагдана.",
-  "signInEmail": "И-мэйлээр нэвтрэх",
+  "signUp": "Бүртгүүлэх",
+  "logIn": "Нэвтрэх",
   "skipForNow": "Одоохондоо алгасах",
   "signOut": "Гарах",
   "signedInAs": "Нэвтэрсэн: {email}",
   "signInFailed": "Нэвтэрч чадсангүй. Дахин оролдоно уу.",
-  "signInUnavailable": "Энэ хувилбарт нэвтрэх тохиргоо хийгдээгүй байна."
+  "signInUnavailable": "Энэ хувилбарт нэвтрэх тохиргоо хийгдээгүй байна.",
+  "verifyEmailTitle": "Имэйлээ баталгаажуул",
+  "verifyEmailBody": "{email} хаяг руу 6 оронтой код илгээлээ. Кодоо энд оруулна уу.",
+  "@verifyEmailBody": {
+    "placeholders": { "email": { "type": "String" } }
+  },
+  "verifyEmailCodeLabel": "6 оронтой код",
+  "verifyEmailSubmit": "Баталгаажуулах",
+  "verifyEmailWrongCode": "Код буруу эсвэл хугацаа нь дууссан байна.",
+  "verifyEmailTooMany": "Хэт олон удаа буруу оруулсан. Шинэ код авна уу.",
+  "verifyEmailFailed": "Алдаа гарлаа. Дахин оролдоно уу.",
+  "verifyEmailResend": "Шинэ код авах",
+  "verifyEmailResendIn": "{seconds} секундийн дараа шинэ код авах боломжтой",
+  "@verifyEmailResendIn": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "verifyEmailResent": "Шинэ код илгээлээ."
 }

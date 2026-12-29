@@ -441,7 +441,10 @@ class AppLocalizationsMn extends AppLocalizations {
       'Утас солих эсвэл ангидаа нэгдэхэд ахиц тань хадгалагдана.';
 
   @override
-  String get signInEmail => 'И-мэйлээр нэвтрэх';
+  String get signUp => 'Бүртгүүлэх';
+
+  @override
+  String get logIn => 'Нэвтрэх';
 
   @override
   String get skipForNow => 'Одоохондоо алгасах';
@@ -460,4 +463,40 @@ class AppLocalizationsMn extends AppLocalizations {
   @override
   String get signInUnavailable =>
       'Энэ хувилбарт нэвтрэх тохиргоо хийгдээгүй байна.';
+
+  @override
+  String get verifyEmailTitle => 'Имэйлээ баталгаажуул';
+
+  @override
+  String verifyEmailBody(String email) {
+    return '$email хаяг руу 6 оронтой код илгээлээ. Кодоо энд оруулна уу.';
+  }
+
+  @override
+  String get verifyEmailCodeLabel => '6 оронтой код';
+
+  @override
+  String get verifyEmailSubmit => 'Баталгаажуулах';
+
+  @override
+  String get verifyEmailWrongCode =>
+      'Код буруу эсвэл хугацаа нь дууссан байна.';
+
+  @override
+  String get verifyEmailTooMany =>
+      'Хэт олон удаа буруу оруулсан. Шинэ код авна уу.';
+
+  @override
+  String get verifyEmailFailed => 'Алдаа гарлаа. Дахин оролдоно уу.';
+
+  @override
+  String get verifyEmailResend => 'Шинэ код авах';
+
+  @override
+  String verifyEmailResendIn(int seconds) {
+    return '$seconds секундийн дараа шинэ код авах боломжтой';
+  }
+
+  @override
+  String get verifyEmailResent => 'Шинэ код илгээлээ.';
 }

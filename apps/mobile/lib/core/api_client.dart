@@ -15,33 +15,57 @@ class ApiException implements Exception {
 
 /// Calls the user backend as the signed-in user.
 class ApiClient {
-  new({required this.baseUrl, required this.accessToken, http.Client? client})
-    : _client = client ?? http.Client();
+  new({
+    required this.baseUrl,
+    required this.accessToken,
+    this.language,
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
   /// Backend address without a trailing slash, e.g. `http://localhost:3000`.
   final String baseUrl;
 
   /// Supplies the user's current access token, or null for a guest.
   final Future<String?> Function() accessToken;
+
+  /// The app's language code, e.g. `mn`. The backend writes emails in it.
+  final String Function()? language;
   final http.Client _client;
 
   /// GETs [path] (e.g. `/v1/me`) with the user's access token.
-  Future<Map<String, dynamic>> getJson(String path) async {
+  Future<Map<String, dynamic>> getJson(String path) => _send('GET', path);
+
+  /// POSTs to [path] with the user's access token, and [body] as JSON if given.
+  Future<Map<String, dynamic>> postJson(
+    String path, {
+    Map<String, Object?>? body,
+  }) => _send('POST', path, body: body);
+
+  Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+  }) async {
     final token = await accessToken();
     if (token == null) throw const ApiException(401, 'not signed in');
-    final response = await _client
-        .get(
-          Uri.parse('$baseUrl$path'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Accept': 'application/json',
-          },
-        )
-        .timeout(const Duration(seconds: 10));
-    final body = utf8.decode(response.bodyBytes);
-    if (response.statusCode != 200) {
-      throw ApiException(response.statusCode, body);
+    final request = http.Request(method, Uri.parse('$baseUrl$path'))
+      ..headers.addAll({
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+        'Accept-Language': ?language?.call(),
+      });
+    if (body != null) {
+      request
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(body);
     }
-    return jsonDecode(body) as Map<String, dynamic>;
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(const Duration(seconds: 10)),
+    );
+    final answer = utf8.decode(response.bodyBytes);
+    if (response.statusCode != 200) {
+      throw ApiException(response.statusCode, answer);
+    }
+    return jsonDecode(answer) as Map<String, dynamic>;
   }
 }

@@ -8,8 +8,7 @@ export const usersContract = {
     .route({
       method: "GET",
       path: "/v1/me",
-      summary:
-        "Signed-in user. Created on the first call after an Auth0 sign-in.",
+      summary: "Signed-in user. 404 if they never registered.",
       tags: ["users"],
       spec: requiresAuth,
     })

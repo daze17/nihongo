@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/nest";
 import type { User as UserRow } from "@repo/db";
 
+import type { EmailVerificationService } from "./email_verification.service";
 import type { UserRepository } from "./user.repository";
 import { UserService } from "./user.service";
 
@@ -25,38 +26,145 @@ const claims = {
   picture: null,
 };
 
-describe("UserService.me", () => {
-  it("upserts by Auth0 subject and returns the contract shape", async () => {
-    const upsertFromAuth = jest.fn(async () => row());
-    const repository = { upsertFromAuth } as unknown as UserRepository;
+const profile = {
+  auth0Sub: "google-oauth2|1",
+  email: "bat@example.mn",
+  emailVerified: true,
+  name: "Бат",
+  pictureUrl: null,
+};
 
-    const user = await new UserService(repository).me(claims);
+const presented = {
+  id: "0b7c2a4e-1d3f-4a5b-8c9d-0e1f2a3b4c5d",
+  email: "bat@example.mn",
+  emailVerified: true,
+  name: "Бат",
+  pictureUrl: null,
+  createdAt: "2026-10-25T00:00:00.000Z",
+};
 
-    expect(upsertFromAuth).toHaveBeenCalledWith({
-      auth0Sub: "google-oauth2|1",
-      email: "bat@example.mn",
-      emailVerified: true,
-      name: "Бат",
-      pictureUrl: null,
-    });
-    expect(user).toEqual({
-      id: "0b7c2a4e-1d3f-4a5b-8c9d-0e1f2a3b4c5d",
-      email: "bat@example.mn",
-      emailVerified: true,
-      name: "Бат",
-      pictureUrl: null,
-      createdAt: "2026-10-25T00:00:00.000Z",
+const serviceWith = (
+  repository: Partial<UserRepository>,
+  verification: Partial<EmailVerificationService> = {
+    sendIfNeeded: async () => {},
+  },
+) =>
+  new UserService(
+    repository as UserRepository,
+    verification as EmailVerificationService,
+  );
+
+const codeOf = async (call: Promise<unknown>) => {
+  const error = await call.catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(ORPCError);
+  return (error as ORPCError<string, unknown>).code;
+};
+
+describe("UserService", () => {
+  it("register creates the account from the token and sends a code", async () => {
+    const create = jest.fn(async () => row());
+    const sendIfNeeded = jest.fn(async () => {});
+    const user = await serviceWith({ create }, { sendIfNeeded }).register(
+      claims,
+      "mn",
+    );
+
+    expect(create).toHaveBeenCalledWith(profile);
+    expect(sendIfNeeded).toHaveBeenCalledWith(row(), "mn");
+    expect(user).toEqual(presented);
+  });
+
+  it("register does not trust the token's flag for an email and password user", async () => {
+    const create = jest.fn(async () => row());
+    await serviceWith({ create }).register(
+      { ...claims, sub: "auth0|1", emailVerified: true },
+      "mn",
+    );
+
+    expect(create).toHaveBeenCalledWith({
+      ...profile,
+      auth0Sub: "auth0|1",
+      emailVerified: false,
     });
   });
 
-  it("refuses deleted accounts", async () => {
-    const repository = {
-      upsertFromAuth: async () => row({ deletedAt: new Date() }),
-    } as unknown as UserRepository;
-    const error = await new UserService(repository)
-      .me(claims)
-      .catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(ORPCError);
-    expect((error as ORPCError<string, unknown>).code).toBe("FORBIDDEN");
+  it("login refreshes the profile of a registered user", async () => {
+    const updateProfile = jest.fn(async () => row());
+    const user = await serviceWith({ updateProfile }).login(claims, "mn");
+
+    expect(updateProfile).toHaveBeenCalledWith(profile);
+    expect(user).toEqual(presented);
+  });
+
+  it("login sends a code to someone still unverified", async () => {
+    const unverified = row({ emailVerified: false });
+    const sendIfNeeded = jest.fn(async () => {});
+    const user = await serviceWith(
+      { updateProfile: async () => unverified },
+      { sendIfNeeded },
+    ).login(claims, "en");
+
+    expect(sendIfNeeded).toHaveBeenCalledWith(unverified, "en");
+    expect(user.emailVerified).toBe(false);
+  });
+
+  it("login refuses someone who never registered", async () => {
+    const service = serviceWith({ updateProfile: async () => null });
+    expect(await codeOf(service.login(claims, "mn"))).toBe("NOT_FOUND");
+  });
+
+  it("me returns the account without creating one", async () => {
+    const findByAuth0Sub = jest.fn(async () => row());
+    const user = await serviceWith({ findByAuth0Sub }).me(claims);
+
+    expect(findByAuth0Sub).toHaveBeenCalledWith("google-oauth2|1");
+    expect(user).toEqual(presented);
+  });
+
+  it("me is NOT_FOUND for someone who never registered", async () => {
+    const service = serviceWith({ findByAuth0Sub: async () => null });
+    expect(await codeOf(service.me(claims))).toBe("NOT_FOUND");
+  });
+
+  it("verifyEmail returns the verified account", async () => {
+    const unverified = row({ emailVerified: false });
+    const verify = jest.fn(async () => row());
+    const user = await serviceWith(
+      { findByAuth0Sub: async () => unverified },
+      { verify },
+    ).verifyEmail(claims, "123456");
+
+    expect(verify).toHaveBeenCalledWith(unverified, "123456");
+    expect(user).toEqual(presented);
+  });
+
+  it("resendEmailCode says when the next code may be asked for", async () => {
+    const resend = jest.fn(async () => new Date("2026-10-25T00:01:00Z"));
+    const answer = await serviceWith(
+      { findByAuth0Sub: async () => row({ emailVerified: false }) },
+      { resend },
+    ).resendEmailCode(claims, "mn");
+
+    expect(answer).toEqual({ resendAvailableAt: "2026-10-25T00:01:00.000Z" });
+  });
+
+  it("refuses deleted accounts everywhere, and sends them nothing", async () => {
+    const deleted = async () => row({ deletedAt: new Date() });
+    const sendIfNeeded = jest.fn(async () => {});
+    const service = serviceWith(
+      { create: deleted, updateProfile: deleted, findByAuth0Sub: deleted },
+      { sendIfNeeded },
+    );
+
+    expect(await codeOf(service.register(claims, "mn"))).toBe("FORBIDDEN");
+    expect(await codeOf(service.login(claims, "mn"))).toBe("FORBIDDEN");
+    expect(await codeOf(service.me(claims))).toBe("FORBIDDEN");
+    expect(await codeOf(service.verifyEmail(claims, "123456"))).toBe(
+      "FORBIDDEN",
+    );
+    expect(await codeOf(service.resendEmailCode(claims, "mn"))).toBe(
+      "FORBIDDEN",
+    );
+    expect(sendIfNeeded).not.toHaveBeenCalled();
   });
 });

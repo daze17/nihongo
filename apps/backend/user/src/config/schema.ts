@@ -36,6 +36,17 @@ export const ENV = z
     ),
     /** Identifier of the Auth0 API, e.g. `https://api.nihongo.app`. */
     AUTH0_AUDIENCE: optional(z.string()),
+    /** Redis for the BullMQ job queues. */
+    REDIS_URL: optional(z.url({ protocol: /^rediss?$/ })),
+    /** Sender of every email, e.g. `Nihongo <no-reply@nihongo.app>`. */
+    EMAIL_FROM: z.string().default("Nihongo <no-reply@nihongo.app>"),
+    /** SMTP server used outside production: Mailpit from docker-compose. */
+    SMTP_HOST: z.string().default("localhost"),
+    SMTP_PORT: z.coerce.number().int().positive().default(1025),
+    /** Amazon SES, used in production only. */
+    SES_REGION: optional(z.string()),
+    SES_ACCESS_KEY_ID: optional(z.string()),
+    SES_SECRET_ACCESS_KEY: optional(z.string()),
   })
   .refine(
     (env) =>
@@ -43,6 +54,20 @@ export const ENV = z
     {
       message: "AUTH0_DOMAIN and AUTH0_AUDIENCE are required in production",
       path: ["AUTH0_DOMAIN"],
+    },
+  )
+  .refine((env) => env.APP_ENV !== "production" || env.REDIS_URL, {
+    message: "REDIS_URL is required in production",
+    path: ["REDIS_URL"],
+  })
+  .refine(
+    (env) =>
+      env.APP_ENV !== "production" ||
+      (env.SES_REGION && env.SES_ACCESS_KEY_ID && env.SES_SECRET_ACCESS_KEY),
+    {
+      message:
+        "SES_REGION, SES_ACCESS_KEY_ID and SES_SECRET_ACCESS_KEY are required in production",
+      path: ["SES_REGION"],
     },
   );
 

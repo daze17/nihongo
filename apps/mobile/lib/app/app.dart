@@ -5,10 +5,21 @@ import 'package:nihongo/app/locale.dart';
 import 'package:nihongo/app/router.dart';
 import 'package:nihongo/app/theme.dart';
 import 'package:nihongo/core/l10n.dart';
+import 'package:nihongo/features/auth/auth_controller.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = buildRouter();
-  ref.onDispose(router.dispose);
+  // Signed in but the email isn't verified yet: the router keeps the user on
+  // the code screen.
+  final mustVerifyEmail = ValueNotifier<bool>(false);
+  ref.listen(
+    authProvider,
+    (_, next) => mustVerifyEmail.value = next.value?.emailVerified == false,
+    fireImmediately: true,
+  );
+  final router = buildRouter(mustVerifyEmail: mustVerifyEmail);
+  ref
+    ..onDispose(router.dispose)
+    ..onDispose(mustVerifyEmail.dispose);
   return router;
 });
 

@@ -22,7 +22,7 @@ The design link is private. Ask the owner for access.
 nvm use
 pnpm install
 cp .env.example .env        # already matches docker-compose defaults
-pnpm services:up            # Docker: postgres :5432, redis :6380, minio :9000 (console :9001)
+pnpm services:up            # Docker: postgres :5432, redis :6380, minio :9000 (console :9001), mailpit :8025
 pnpm db:migrate && pnpm db:seed
 (cd apps/mobile && flutter pub get)
 ```
@@ -33,7 +33,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm turbo run lint typecheck test   # everything, cached
 pnpm --filter mobile dev             # flutter run
 pnpm backend:dev                     # user API (apps/backend/user) on :3000, API reference at /docs
-pnpm test:e2e                        # API e2e against the Docker Postgres (db nihongo_test)
+pnpm test:e2e                        # API e2e against the Docker Postgres (db nihongo_test) and Redis
 pnpm db:generate                     # new migration after editing packages/db/src/schema
 pnpm db:studio                       # browse the database
 pnpm --filter @repo/schema test      # one package
@@ -86,20 +86,27 @@ Every error, from oRPC or Nest, comes back as `application/problem+json`.
 
 ## API endpoints so far
 
-| Route                      | Purpose                                            |
-| -------------------------- | -------------------------------------------------- |
-| `GET /health/live`         | Liveness, no dependencies                          |
-| `GET /health`              | Readiness, pings Postgres                          |
-| `GET /v1/content/manifest` | Content version and counts                         |
-| `GET /v1/content/kana`     | Kana rows from Postgres                            |
-| `GET /v1/me`               | Signed-in user, created on first call (Auth0)      |
-| `GET /openapi.json`        | OpenAPI spec generated from the contract, dev only |
-| `GET /docs`                | Scalar API reference, dev only                     |
+| Route                        | Purpose                                                   |
+| ---------------------------- | --------------------------------------------------------- |
+| `GET /health/live`           | Liveness, no dependencies                                 |
+| `GET /health`                | Readiness, pings Postgres                                 |
+| `GET /v1/content/manifest`   | Content version and counts                                |
+| `GET /v1/content/kana`       | Kana rows from Postgres                                   |
+| `POST /v1/auth/register`     | Creates the account for the Auth0 user (sign-up)          |
+| `POST /v1/auth/login`        | Signs in a registered user, 404 if not registered         |
+| `POST /v1/auth/email/verify` | Checks the emailed 6-digit code, marks the email verified |
+| `POST /v1/auth/email/resend` | Emails a new code, at most once a minute                  |
+| `GET /v1/me`                 | Signed-in user, 404 if not registered                     |
+| `GET /openapi.json`          | OpenAPI spec generated from the contract, dev only        |
+| `GET /docs`                  | Scalar API reference, dev only                            |
 
 ## Auth0 setup
 
 Sign-in (email and password) runs on Auth0. The API only checks Auth0 access
-tokens (`apps/backend/user/src/auth`) and creates a `users` row on the first `GET /v1/me`.
+tokens (`apps/backend/user/src/auth`). Auth0 holds the credentials, but an Auth0 account alone
+is not an account here: the app's **Sign up** calls `POST /v1/auth/register`, which creates the
+`users` row, and **Log in** calls `POST /v1/auth/login`, which answers 404 for anyone who
+never registered.
 Without Auth0 settings the app stays in guest mode and `/v1/me` answers 503.
 
 1. Create an Auth0 tenant. The Japan region is closest to Mongolia.
@@ -136,9 +143,35 @@ Without Auth0 settings the app stays in guest mode and `/v1/me` answers 503.
    };
    ```
 
-6. Backend: set `AUTH0_DOMAIN` and `AUTH0_AUDIENCE` in `.env`.
-7. Mobile: copy `apps/mobile/config/dev.example.json` to `apps/mobile/config/dev.json` and fill
+6. **Branding → Email Templates → Verification Email**: turn the template off. The API sends
+   its own verification code (see "Email verification" below); with the template on, every
+   new user gets two emails.
+7. Backend: set `AUTH0_DOMAIN` and `AUTH0_AUDIENCE` in `.env`.
+8. Mobile: copy `apps/mobile/config/dev.example.json` to `apps/mobile/config/dev.json` and fill
    it in. `pnpm dev` passes it to `flutter run`. Android reads the same file for its callback.
+
+## Email verification
+
+A new email and password user has to prove they own the address before they can use their
+account. Auth0's `email_verified` flag is not used for them; `users.email_verified` in our
+database is set only by this check.
+
+1. `POST /v1/auth/register` creates the user and puts a "send verification code" job on the
+   `email` queue in Redis (BullMQ).
+2. A worker inside the API process takes the job and sends the email: over SMTP to Mailpit in
+   development, through Amazon SES in production.
+3. The app shows the code screen and calls `POST /v1/auth/email/verify` with the 6-digit code.
+4. `POST /v1/auth/email/resend` sends a new code, which cancels the old one.
+
+A code works for 10 minutes and for 5 guesses, and a new one can be asked for once a minute.
+The code is kept in Redis, as a hash only, under a key that Redis deletes after the 10 minutes;
+there is no table for it. If Redis loses its data, pending codes are gone and the user asks for
+a new one.
+A failed send is retried twice, 10 and 20 seconds later. Emails are written in Mongolian, or in
+English when the app is set to English.
+
+Locally, every email lands in Mailpit: open <http://localhost:8025> to read the code.
+Google, Apple and Facebook sign-ins arrive already verified and get no email.
 
 ## User API in Docker
 

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nihongo/app/shell.dart';
 import 'package:nihongo/features/auth/sign_in_screen.dart';
+import 'package:nihongo/features/auth/verify_email_screen.dart';
 import 'package:nihongo/features/class/class_screen.dart';
 import 'package:nihongo/features/home/home_screen.dart';
 import 'package:nihongo/features/learn/learn_screen.dart';
@@ -16,6 +18,7 @@ import 'package:nihongo/features/tests/tests_screen.dart';
 abstract final class Routes {
   static const onboarding = '/onboarding';
   static const signIn = '/onboarding/account';
+  static const verifyEmail = '/verify-email';
   static const home = '/home';
   static const learn = '/learn';
   static const tests = '/tests';
@@ -39,14 +42,27 @@ StatefulShellBranch _tab(String path, GoRouterWidgetBuilder builder) =>
       routes: [GoRoute(path: path, builder: builder)],
     );
 
-GoRouter buildRouter() => GoRouter(
+/// [mustVerifyEmail] is true while a signed-in user still has to enter their
+/// email code. Until then every route leads to the code screen.
+GoRouter buildRouter({ValueListenable<bool>? mustVerifyEmail}) => GoRouter(
   initialLocation: _startRoute,
+  refreshListenable: mustVerifyEmail,
+  redirect: (_, state) {
+    final blocked = mustVerifyEmail?.value ?? false;
+    final onCodeScreen = state.matchedLocation == Routes.verifyEmail;
+    if (blocked) return onCodeScreen ? null : Routes.verifyEmail;
+    return onCodeScreen ? Routes.home : null;
+  },
   routes: [
     GoRoute(
       path: Routes.onboarding,
       builder: (_, _) => const OnboardingScreen(),
     ),
     GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+    GoRoute(
+      path: Routes.verifyEmail,
+      builder: (_, _) => const VerifyEmailScreen(),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => AppShell(shell: shell),
       branches: [

@@ -120,10 +120,21 @@
   "accountEyebrow": "ACCOUNT",
   "signInTitle": "Sign in to save your progress",
   "signInBody": "Keep your progress when you change phones or join a class.",
-  "signInEmail": "Continue with email",
+  "signUp": "Sign up",
+  "logIn": "Log in",
   "skipForNow": "Skip for now",
   "signOut": "Sign out",
   "signedInAs": "Signed in as {email}",
   "signInFailed": "Sign-in failed. Please try again.",
-  "signInUnavailable": "Sign-in isn't configured in this build."
+  "signInUnavailable": "Sign-in isn't configured in this build.",
+  "verifyEmailTitle": "Verify your email",
+  "verifyEmailBody": "We sent a 6-digit code to {email}. Enter it here.",
+  "verifyEmailCodeLabel": "6-digit code",
+  "verifyEmailSubmit": "Verify",
+  "verifyEmailWrongCode": "The code is wrong or has expired.",
+  "verifyEmailTooMany": "Too many wrong codes. Ask for a new one.",
+  "verifyEmailFailed": "Something went wrong. Please try again.",
+  "verifyEmailResend": "Send a new code",
+  "verifyEmailResendIn": "You can ask for a new code in {seconds} s",
+  "verifyEmailResent": "A new code is on its way."
 }

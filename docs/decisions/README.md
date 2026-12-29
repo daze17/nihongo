@@ -16,6 +16,7 @@ One short file per significant technical choice, so the reasoning survives after
 | 0008 | [Forward-only, reviewed SQL migrations](0008-forward-only-migrations.md)                       | Accepted                          |
 | 0009 | [One Turborepo and pnpm monorepo, including the Flutter app](0009-monorepo.md)                 | Accepted                          |
 | 0010 | [Separate APIs for the mobile app and the admin web app](0010-separate-user-and-admin-apis.md) | Accepted, admin API not yet built |
+| 0011 | [Our own email verification, sent through a queue](0011-own-email-verification.md)             | Accepted                          |
 
 ## Adding a record
 

@@ -1,4 +1,5 @@
 import 'package:auth0_flutter/auth0_flutter.dart';
+import 'package:nihongo/features/auth/account_api.dart';
 import 'package:nihongo/features/auth/auth_config.dart';
 
 class AuthUser {
@@ -8,6 +9,7 @@ class AuthUser {
     this.email,
     this.pictureUrl,
     this.accountId,
+    this.emailVerified = true,
   });
 
   /// Auth0 user id, e.g. `auth0|64f1…`.
@@ -20,12 +22,18 @@ class AuthUser {
   /// session the API hasn't confirmed yet, e.g. while offline.
   final String? accountId;
 
-  AuthUser withAccount(String accountId) => AuthUser(
+  /// False once the backend says the email is still unverified; the app then
+  /// shows only the code screen. True while the backend hasn't answered yet.
+  final bool emailVerified;
+
+  /// This user with what the backend knows about their [account].
+  AuthUser withAccount(Account account) => AuthUser(
     id: id,
     name: name,
-    email: email,
+    email: email ?? account.email,
     pictureUrl: pictureUrl,
-    accountId: accountId,
+    accountId: account.id,
+    emailVerified: account.emailVerified,
   );
 }
 
@@ -39,8 +47,9 @@ abstract interface class AuthGateway {
   /// The stored session, if any. Refreshes tokens when needed.
   Future<AuthUser?> restore();
 
-  /// Opens the login page, which asks for email and password.
-  Future<AuthUser> signIn();
+  /// Opens Auth0's email and password page: the sign-up form when [signUp],
+  /// otherwise the login form.
+  Future<AuthUser> signIn({required bool signUp});
 
   Future<void> signOut();
 
@@ -69,12 +78,15 @@ class Auth0Gateway implements AuthGateway {
   }
 
   @override
-  Future<AuthUser> signIn() async {
+  Future<AuthUser> signIn({required bool signUp}) async {
     try {
       final credentials = await _web.login(
         audience: AuthConfig.audience,
         // Only the email and password form; no social buttons on the page.
-        parameters: {'connection': AuthConfig.connection},
+        parameters: {
+          'connection': AuthConfig.connection,
+          if (signUp) 'screen_hint': 'signup',
+        },
       );
       return _toUser(credentials.user);
     } on WebAuthenticationException catch (e) {

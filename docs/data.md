@@ -84,9 +84,10 @@ Page 2 of the diagram. In short:
 1. The app opens Auth0 Universal Login, and the learner authenticates with Google, Facebook, Apple or email.
 2. A Post-Login Action in Auth0 adds email, name and picture to the access token as namespaced claims.
 3. The app receives an access token and a refresh token; `auth0_flutter` stores and refreshes them.
-4. The app calls `GET /v1/me` with the access token.
+4. The app calls `POST /v1/auth/register` (sign-up) or `POST /v1/auth/login` with the access token.
 5. The API verifies the token's signature against Auth0's published keys, and checks the issuer and audience.
-6. The API inserts or updates the `users` row for that `auth0_sub` and returns the profile.
+6. The API inserts (register) or updates (login) the `users` row for that `auth0_sub` and returns the profile.
+7. If the email is not verified yet, the API emails a 6-digit code and the app keeps the learner on the code screen until `POST /v1/auth/email/verify` accepts it. See [decision 0011](decisions/0011-own-email-verification.md).
 
 Failure cases: `401` for a missing or invalid token, `403` when the account was deleted, and `503` when the API has no Auth0 settings, in which case the app stays in guest mode.
 

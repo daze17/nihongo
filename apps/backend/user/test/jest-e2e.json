@@ -7,6 +7,7 @@
     "^.+\\.(t|m?j)s$": [
       "@swc/jest",
       {
+        "swcrc": false,
         "jsc": {
           "target": "es2023",
           "parser": {

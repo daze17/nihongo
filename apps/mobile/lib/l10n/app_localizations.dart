@@ -818,11 +818,17 @@ abstract class AppLocalizations {
   /// **'Утас солих эсвэл ангидаа нэгдэхэд ахиц тань хадгалагдана.'**
   String get signInBody;
 
-  /// No description provided for @signInEmail.
+  /// No description provided for @signUp.
   ///
   /// In mn, this message translates to:
-  /// **'И-мэйлээр нэвтрэх'**
-  String get signInEmail;
+  /// **'Бүртгүүлэх'**
+  String get signUp;
+
+  /// No description provided for @logIn.
+  ///
+  /// In mn, this message translates to:
+  /// **'Нэвтрэх'**
+  String get logIn;
 
   /// No description provided for @skipForNow.
   ///
@@ -853,6 +859,66 @@ abstract class AppLocalizations {
   /// In mn, this message translates to:
   /// **'Энэ хувилбарт нэвтрэх тохиргоо хийгдээгүй байна.'**
   String get signInUnavailable;
+
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In mn, this message translates to:
+  /// **'Имэйлээ баталгаажуул'**
+  String get verifyEmailTitle;
+
+  /// No description provided for @verifyEmailBody.
+  ///
+  /// In mn, this message translates to:
+  /// **'{email} хаяг руу 6 оронтой код илгээлээ. Кодоо энд оруулна уу.'**
+  String verifyEmailBody(String email);
+
+  /// No description provided for @verifyEmailCodeLabel.
+  ///
+  /// In mn, this message translates to:
+  /// **'6 оронтой код'**
+  String get verifyEmailCodeLabel;
+
+  /// No description provided for @verifyEmailSubmit.
+  ///
+  /// In mn, this message translates to:
+  /// **'Баталгаажуулах'**
+  String get verifyEmailSubmit;
+
+  /// No description provided for @verifyEmailWrongCode.
+  ///
+  /// In mn, this message translates to:
+  /// **'Код буруу эсвэл хугацаа нь дууссан байна.'**
+  String get verifyEmailWrongCode;
+
+  /// No description provided for @verifyEmailTooMany.
+  ///
+  /// In mn, this message translates to:
+  /// **'Хэт олон удаа буруу оруулсан. Шинэ код авна уу.'**
+  String get verifyEmailTooMany;
+
+  /// No description provided for @verifyEmailFailed.
+  ///
+  /// In mn, this message translates to:
+  /// **'Алдаа гарлаа. Дахин оролдоно уу.'**
+  String get verifyEmailFailed;
+
+  /// No description provided for @verifyEmailResend.
+  ///
+  /// In mn, this message translates to:
+  /// **'Шинэ код авах'**
+  String get verifyEmailResend;
+
+  /// No description provided for @verifyEmailResendIn.
+  ///
+  /// In mn, this message translates to:
+  /// **'{seconds} секундийн дараа шинэ код авах боломжтой'**
+  String verifyEmailResendIn(int seconds);
+
+  /// No description provided for @verifyEmailResent.
+  ///
+  /// In mn, this message translates to:
+  /// **'Шинэ код илгээлээ.'**
+  String get verifyEmailResent;
 }
 
 class _AppLocalizationsDelegate

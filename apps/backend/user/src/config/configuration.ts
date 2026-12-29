@@ -37,6 +37,21 @@ export const configuration = () => {
       domain: env.AUTH0_DOMAIN,
       audience: env.AUTH0_AUDIENCE,
     },
+    redis: {
+      // The docker-compose Redis. Production must set REDIS_URL.
+      url: env.REDIS_URL ?? "redis://localhost:6380",
+      // Keeps e2e jobs away from a dev server's worker on the same Redis.
+      prefix: env.APP_ENV === "test" ? "nihongo_test" : "nihongo",
+    },
+    email: {
+      from: env.EMAIL_FROM,
+      smtp: { host: env.SMTP_HOST, port: env.SMTP_PORT },
+      ses: {
+        region: env.SES_REGION,
+        accessKeyId: env.SES_ACCESS_KEY_ID,
+        secretAccessKey: env.SES_SECRET_ACCESS_KEY,
+      },
+    },
   };
 };
 

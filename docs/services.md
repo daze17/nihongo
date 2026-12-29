@@ -12,31 +12,36 @@ Every external service the project depends on: what it does, whether it is set u
 
 ## Services
 
-| Service             | Used for                                                              | Status     | Owner account | Plan      | Cost      | Console                  |
-| ------------------- | --------------------------------------------------------------------- | ---------- | ------------- | --------- | --------- | ------------------------ |
-| GitHub              | Source code, CI (`ci.yml`), later deploy workflows                    | In use     | _fill in_     | _fill in_ | _fill in_ | github.com               |
-| Auth0               | Sign-in (Google, Facebook, Apple, email), access tokens               | Configured | _fill in_     | _fill in_ | _fill in_ | manage.auth0.com         |
-| Google Cloud        | OAuth client for Google sign-in through Auth0                         | Planned    | _fill in_     | _fill in_ | _fill in_ | console.cloud.google.com |
-| Meta for Developers | Facebook login app; public use needs Meta's app review                | Planned    | _fill in_     | _fill in_ | _fill in_ | developers.facebook.com  |
-| Apple Developer     | iOS signing, TestFlight, App Store, Sign in with Apple                | Planned    | _fill in_     | _fill in_ | _fill in_ | developer.apple.com      |
-| Google Play Console | Android distribution                                                  | Planned    | _fill in_     | _fill in_ | _fill in_ | play.google.com/console  |
-| Fly.io              | Hosts the API: 2 machines, `shared-cpu-1x`                            | Planned    | _fill in_     | _fill in_ | _fill in_ | fly.io/dashboard         |
-| Neon                | Production Postgres with point-in-time restore                        | Planned    | _fill in_     | _fill in_ | _fill in_ | console.neon.tech        |
-| Cloudflare          | R2 bucket `nihongo-media` for audio; custom domain for media          | Planned    | _fill in_     | _fill in_ | _fill in_ | dash.cloudflare.com      |
-| Redis host          | BullMQ jobs, when cron is no longer enough; provider undecided        | Planned    | _fill in_     | _fill in_ | _fill in_ |                          |
-| Sentry              | Error and crash reporting for the API and the app                     | Planned    | _fill in_     | _fill in_ | _fill in_ | sentry.io                |
-| Better Stack        | Uptime monitor on `/health`                                           | Planned    | _fill in_     | _fill in_ | _fill in_ | betterstack.com          |
-| Azure (Speech)      | Neural TTS for lesson audio (ja-JP Nanami, Keita)                     | Planned    | _fill in_     | _fill in_ | _fill in_ | portal.azure.com         |
-| PostHog             | Product analytics; self-hosted or cloud, undecided                    | Planned    | _fill in_     | _fill in_ | _fill in_ | posthog.com              |
-| Domain registrar    | `nihongo.app` is used in the Auth0 API identifier and claim namespace | Unknown    | _fill in_     | _fill in_ | _fill in_ |                          |
+| Service             | Used for                                                              | Status     | Owner account | Plan      | Cost      | Console                    |
+| ------------------- | --------------------------------------------------------------------- | ---------- | ------------- | --------- | --------- | -------------------------- |
+| GitHub              | Source code, CI (`ci.yml`), later deploy workflows                    | In use     | _fill in_     | _fill in_ | _fill in_ | github.com                 |
+| Auth0               | Sign-in (Google, Facebook, Apple, email), access tokens               | Configured | _fill in_     | _fill in_ | _fill in_ | manage.auth0.com           |
+| Google Cloud        | OAuth client for Google sign-in through Auth0                         | Planned    | _fill in_     | _fill in_ | _fill in_ | console.cloud.google.com   |
+| Meta for Developers | Facebook login app; public use needs Meta's app review                | Planned    | _fill in_     | _fill in_ | _fill in_ | developers.facebook.com    |
+| Apple Developer     | iOS signing, TestFlight, App Store, Sign in with Apple                | Planned    | _fill in_     | _fill in_ | _fill in_ | developer.apple.com        |
+| Google Play Console | Android distribution                                                  | Planned    | _fill in_     | _fill in_ | _fill in_ | play.google.com/console    |
+| Fly.io              | Hosts the API: 2 machines, `shared-cpu-1x`                            | Planned    | _fill in_     | _fill in_ | _fill in_ | fly.io/dashboard           |
+| Neon                | Production Postgres with point-in-time restore                        | Planned    | _fill in_     | _fill in_ | _fill in_ | console.neon.tech          |
+| Cloudflare          | R2 bucket `nihongo-media` for audio; custom domain for media          | Planned    | _fill in_     | _fill in_ | _fill in_ | dash.cloudflare.com        |
+| Redis host          | BullMQ job queues (email today); provider undecided                   | Planned    | _fill in_     | _fill in_ | _fill in_ |                            |
+| Amazon SES          | Sends email in production: verification codes                         | Planned    | _fill in_     | _fill in_ | _fill in_ | console.aws.amazon.com/ses |
+| Sentry              | Error and crash reporting for the API and the app                     | Planned    | _fill in_     | _fill in_ | _fill in_ | sentry.io                  |
+| Better Stack        | Uptime monitor on `/health`                                           | Planned    | _fill in_     | _fill in_ | _fill in_ | betterstack.com            |
+| Azure (Speech)      | Neural TTS for lesson audio (ja-JP Nanami, Keita)                     | Planned    | _fill in_     | _fill in_ | _fill in_ | portal.azure.com           |
+| PostHog             | Product analytics; self-hosted or cloud, undecided                    | Planned    | _fill in_     | _fill in_ | _fill in_ | posthog.com                |
+| Domain registrar    | `nihongo.app` is used in the Auth0 API identifier and claim namespace | Unknown    | _fill in_     | _fill in_ | _fill in_ |                            |
 
-Local development needs none of the planned services: Postgres, Redis and MinIO run in Docker Compose, and the app works in guest mode without Auth0.
+Local development needs none of the planned services: Postgres, Redis, MinIO and Mailpit (which catches outgoing email) run in Docker Compose, and the app works in guest mode without Auth0.
 
 ## Notes per service
 
 **GitHub.** The `check` job runs on `macos-latest`. For a private repository, macOS runner minutes are billed at a higher rate than Linux minutes, so this job is the one to watch if the Actions quota runs low.
 
 **Auth0.** Its built-in Google keys work for testing only. Production needs your own Google OAuth client, a Meta app and an Apple Services ID with a Sign in with Apple key, which is why Google Cloud, Meta and Apple appear as separate rows. The tenant region matters for latency; the README suggests Japan. Setup steps are in the README under "Auth0 setup".
+
+**Amazon SES.** A new account starts in the sandbox, where it can only send to addresses you have verified yourself; request production access before the pilot. Verify the sending domain (DKIM records at the DNS host) so mail does not land in spam, and create an IAM user allowed only `ses:SendEmail` for the API. Billing is per email sent.
+
+**Redis host.** The API needs it in production as soon as email verification ships: the email queue lives there. Pick a provider reachable from Fly.io.
 
 **Apple Developer.** A paid yearly membership (about 99 USD), and approval can take a few days, so register before you need TestFlight. The bundle ID in use is `com.bilguun.nihongo`.
 

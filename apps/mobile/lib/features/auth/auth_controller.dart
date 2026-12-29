@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nihongo/app/locale.dart';
 import 'package:nihongo/core/api_client.dart';
 import 'package:nihongo/core/api_config.dart';
 import 'package:nihongo/features/auth/account_api.dart';
@@ -19,7 +20,11 @@ final accountApiProvider = Provider<AccountApi?>((ref) {
   final gateway = ref.watch(authGatewayProvider);
   if (gateway == null || !ApiConfig.isConfigured) return null;
   return HttpAccountApi(
-    ApiClient(baseUrl: ApiConfig.baseUrl, accessToken: gateway.accessToken),
+    ApiClient(
+      baseUrl: ApiConfig.baseUrl,
+      accessToken: gateway.accessToken,
+      language: () => ref.read(localeProvider).languageCode,
+    ),
   );
 });
 
@@ -38,20 +43,26 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     return user;
   }
 
-  /// Signs in with Auth0, then with the backend. The user only counts as
-  /// signed in once the backend has their account; otherwise the Auth0 session
-  /// is dropped and the sign-in fails.
-  Future<void> signIn() async {
+  /// Creates an account: Auth0's sign-up form, then the backend's register.
+  Future<void> signUp() => _authenticate(signUp: true);
+
+  /// Signs in: Auth0's login form, then the backend's login, which refuses
+  /// anyone who never registered.
+  Future<void> signIn() => _authenticate(signUp: false);
+
+  /// The user only counts as signed in once the backend has answered;
+  /// otherwise the Auth0 session is dropped and the attempt fails.
+  Future<void> _authenticate({required bool signUp}) async {
     final gateway = _gateway;
     final api = ref.read(accountApiProvider);
     if (gateway == null || api == null) return;
     final previous = state;
     state = const AsyncLoading();
     try {
-      final user = await gateway.signIn();
+      final user = await gateway.signIn(signUp: signUp);
       try {
-        final account = await api.me();
-        state = AsyncData(user.withAccount(account.id));
+        final account = signUp ? await api.register() : await api.login();
+        state = AsyncData(user.withAccount(account));
       } on Object {
         await gateway.forget();
         rethrow;
@@ -63,6 +74,23 @@ class AuthController extends AsyncNotifier<AuthUser?> {
       state = AsyncError(error, stack);
     }
   }
+
+  /// Checks the emailed [code]. Throws the backend's [ApiException] when the
+  /// code doesn't pass, so the screen can say why; the user stays signed in.
+  Future<void> verifyEmail(String code) async {
+    final api = ref.read(accountApiProvider);
+    final user = state.value;
+    if (api == null || user == null) return;
+    final account = await api.verifyEmail(code);
+    if (ref.mounted && state.value?.id == user.id) {
+      state = AsyncData(user.withAccount(account));
+    }
+  }
+
+  /// Emails a new code. Returns when the next one may be asked for, or null
+  /// when there is nobody to send it to.
+  Future<DateTime?> resendEmailCode() async =>
+      await ref.read(accountApiProvider)?.resendEmailCode();
 
   Future<void> signOut() async {
     await _gateway?.signOut();
@@ -77,7 +105,7 @@ class AuthController extends AsyncNotifier<AuthUser?> {
     try {
       final account = await api.me();
       if (ref.mounted && state.value?.id == user.id) {
-        state = AsyncData(user.withAccount(account.id));
+        state = AsyncData(user.withAccount(account));
       }
     } on ApiException catch (error, stack) {
       log(
@@ -86,7 +114,8 @@ class AuthController extends AsyncNotifier<AuthUser?> {
         error: error,
         stackTrace: stack,
       );
-      if (error.statusCode != 401 && error.statusCode != 403) return;
+      // Unauthorized, deleted or never registered: not a user of this app.
+      if (!const {401, 403, 404}.contains(error.statusCode)) return;
       await _gateway?.forget();
       if (ref.mounted && state.value?.id == user.id) {
         state = const AsyncData(null);

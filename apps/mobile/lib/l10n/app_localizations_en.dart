@@ -441,7 +441,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep your progress when you change phones or join a class.';
 
   @override
-  String get signInEmail => 'Continue with email';
+  String get signUp => 'Sign up';
+
+  @override
+  String get logIn => 'Log in';
 
   @override
   String get skipForNow => 'Skip for now';
@@ -459,4 +462,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInUnavailable => 'Sign-in isn\'t configured in this build.';
+
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String verifyEmailBody(String email) {
+    return 'We sent a 6-digit code to $email. Enter it here.';
+  }
+
+  @override
+  String get verifyEmailCodeLabel => '6-digit code';
+
+  @override
+  String get verifyEmailSubmit => 'Verify';
+
+  @override
+  String get verifyEmailWrongCode => 'The code is wrong or has expired.';
+
+  @override
+  String get verifyEmailTooMany => 'Too many wrong codes. Ask for a new one.';
+
+  @override
+  String get verifyEmailFailed => 'Something went wrong. Please try again.';
+
+  @override
+  String get verifyEmailResend => 'Send a new code';
+
+  @override
+  String verifyEmailResendIn(int seconds) {
+    return 'You can ask for a new code in $seconds s';
+  }
+
+  @override
+  String get verifyEmailResent => 'A new code is on its way.';
 }

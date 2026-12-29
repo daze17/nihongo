@@ -59,6 +59,13 @@ services:
       mc anonymous set download local/nihongo-media
       "
 
+  # Catches every email the API sends in development. Inbox: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # web UI and API
+
 volumes:
   pg-data:
   minio-data:

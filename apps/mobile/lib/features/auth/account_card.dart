@@ -5,7 +5,7 @@ import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/widgets.dart';
 import 'package:nihongo/features/auth/auth_controller.dart';
 
-/// The sign-in button for guests, or the account and a sign-out button.
+/// Sign-up and log-in buttons for guests, or the account and a sign-out button.
 class AccountCard extends ConsumerWidget {
   const new({super.key});
 
@@ -80,6 +80,16 @@ class AccountCard extends ConsumerWidget {
             ],
             const SizedBox(height: 12),
             _SignInButton(
+              icon: Icons.person_add_alt_1_outlined,
+              label: l10n.signUp,
+              onPressed: configured && !busy
+                  ? () => ref.read(authProvider.notifier).signUp()
+                  : null,
+            ),
+            const SizedBox(height: 8),
+            _SignInButton(
+              icon: Icons.login_rounded,
+              label: l10n.logIn,
               onPressed: configured && !busy
                   ? () => ref.read(authProvider.notifier).signIn()
                   : null,
@@ -92,20 +102,18 @@ class AccountCard extends ConsumerWidget {
 }
 
 class _SignInButton extends StatelessWidget {
-  const new({required this.onPressed});
+  const new({required this.icon, required this.label, required this.onPressed});
 
+  final IconData icon;
+  final String label;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: const Icon(Icons.mail_outline, size: 24),
-      label: Text(
-        l10n.signInEmail,
-        style: context.body(14, weight: FontWeight.w800),
-      ),
+      icon: Icon(icon, size: 24),
+      label: Text(label, style: context.body(14, weight: FontWeight.w800)),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
         alignment: Alignment.centerLeft,

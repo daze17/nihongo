@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nihongo/app/app.dart';
 import 'package:nihongo/app/theme.dart';
+import 'package:nihongo/core/api_client.dart';
 import 'package:nihongo/features/auth/account_api.dart';
 import 'package:nihongo/features/auth/auth_controller.dart';
 import 'package:nihongo/features/auth/auth_gateway.dart';
@@ -13,7 +14,9 @@ class FakeGateway implements AuthGateway {
   new({this.cancel = false});
 
   final bool cancel;
-  int signIns = 0;
+
+  /// One entry per attempt: true for the sign-up form, false for login.
+  final List<bool> attempts = [];
   bool signedOut = false;
   bool forgotten = false;
 
@@ -21,8 +24,8 @@ class FakeGateway implements AuthGateway {
   Future<AuthUser?> restore() async => null;
 
   @override
-  Future<AuthUser> signIn() async {
-    signIns++;
+  Future<AuthUser> signIn({required bool signUp}) async {
+    attempts.add(signUp);
     if (cancel) throw const SignInCancelled();
     return const AuthUser(id: 'auth0|42', name: 'Бат', email: 'bat@example.mn');
   }
@@ -37,17 +40,54 @@ class FakeGateway implements AuthGateway {
   Future<String?> accessToken() async => 'token';
 }
 
+/// A backend where only [registered] people can log in, and where the email
+/// counts as verified once the code `123456` has been entered.
 class FakeAccountApi implements AccountApi {
-  new({this.offline = false});
+  new({this.registered = true, this.verified = true});
 
-  final bool offline;
-  int calls = 0;
+  bool registered;
+  bool verified;
+  final List<String> calls = [];
+
+  Account get _account => Account(
+    id: 'account-1',
+    email: 'bat@example.mn',
+    emailVerified: verified,
+  );
+
+  @override
+  Future<Account> register() async {
+    calls.add('register');
+    registered = true;
+    return _account;
+  }
+
+  @override
+  Future<Account> login() async {
+    calls.add('login');
+    if (!registered) throw const ApiException(404, 'Not registered');
+    return _account;
+  }
 
   @override
   Future<Account> me() async {
-    calls++;
-    if (offline) throw Exception('no network');
-    return const Account(id: 'account-1', email: 'bat@example.mn');
+    calls.add('me');
+    if (!registered) throw const ApiException(404, 'Not registered');
+    return _account;
+  }
+
+  @override
+  Future<Account> verifyEmail(String code) async {
+    calls.add('verify $code');
+    if (code != '123456') throw const ApiException(400, 'Wrong code');
+    verified = true;
+    return _account;
+  }
+
+  @override
+  Future<DateTime> resendEmailCode() async {
+    calls.add('resend');
+    return DateTime.now().add(const Duration(seconds: 60));
   }
 }
 
@@ -101,23 +141,129 @@ AuthUser? currentUser(WidgetTester tester) =>
         .value;
 
 void main() {
-  testWidgets('onboarding offers sign-in, which registers with the API', (
-    tester,
-  ) async {
+  testWidgets('signing up in onboarding registers the account', (tester) async {
     final gateway = FakeGateway();
-    final api = FakeAccountApi();
+    final api = FakeAccountApi(registered: false);
     await finishOnboarding(tester, gateway, api: api);
 
     expect(find.text('Нэвтэрч ахицаа хадгал'), findsOneWidget);
-    await tester.tap(buttonText('И-мэйлээр нэвтрэх'));
+    await tester.tap(buttonText('Бүртгүүлэх'));
     await tester.pumpAndSettle();
 
-    expect(gateway.signIns, 1);
-    expect(api.calls, 1);
+    expect(gateway.attempts, [true]);
+    expect(api.calls, ['register']);
     expect(currentUser(tester)?.accountId, 'account-1');
     // Signed in: onboarding is over and the tabs are showing.
     expect(find.text('Анги'), findsOneWidget);
     expect(find.text('Одоохондоо алгасах'), findsNothing);
+  });
+
+  testWidgets('a new sign-up has to enter the emailed code first', (
+    tester,
+  ) async {
+    final gateway = FakeGateway();
+    final api = FakeAccountApi(registered: false, verified: false);
+    await finishOnboarding(tester, gateway, api: api);
+
+    await tester.tap(buttonText('Бүртгүүлэх'));
+    await tester.pumpAndSettle();
+
+    // Signed in, but held on the code screen instead of the tabs.
+    expect(find.text('Имэйлээ баталгаажуул'), findsOneWidget);
+    expect(find.textContaining('bat@example.mn'), findsOneWidget);
+    expect(find.text('Анги'), findsNothing);
+    expect(currentUser(tester)?.emailVerified, isFalse);
+
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.pumpAndSettle();
+    await tester.tap(buttonText('Баталгаажуулах'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Код буруу эсвэл хугацаа нь дууссан байна.'),
+      findsOneWidget,
+    );
+    expect(find.text('Анги'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pumpAndSettle();
+    await tester.tap(buttonText('Баталгаажуулах'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, ['register', 'verify 000000', 'verify 123456']);
+    expect(currentUser(tester)?.emailVerified, isTrue);
+    expect(find.text('Анги'), findsOneWidget);
+    expect(find.text('Имэйлээ баталгаажуул'), findsNothing);
+  });
+
+  testWidgets('a new code can be asked for after a minute', (tester) async {
+    final api = FakeAccountApi(verified: false);
+    await finishOnboarding(tester, FakeGateway(), api: api);
+
+    await tester.tap(find.text('Нэвтрэх'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Имэйлээ баталгаажуул'), findsOneWidget);
+    expect(find.text('Шинэ код авах'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 61));
+    await tester.tap(find.text('Шинэ код авах'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, ['login', 'resend']);
+    expect(find.text('Шинэ код илгээлээ.'), findsOneWidget);
+    expect(find.text('Шинэ код авах'), findsNothing);
+  });
+
+  testWidgets('signing out of the code screen returns to guest mode', (
+    tester,
+  ) async {
+    final gateway = FakeGateway();
+    await finishOnboarding(
+      tester,
+      gateway,
+      api: FakeAccountApi(verified: false),
+    );
+
+    await tester.tap(find.text('Нэвтрэх'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Гарах'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.signedOut, isTrue);
+    expect(currentUser(tester), isNull);
+    expect(find.text('Анги'), findsOneWidget);
+  });
+
+  testWidgets('logging in calls the login API, never register', (tester) async {
+    final gateway = FakeGateway();
+    final api = FakeAccountApi();
+    await finishOnboarding(tester, gateway, api: api);
+
+    await tester.tap(find.text('Нэвтрэх'));
+    await tester.pumpAndSettle();
+
+    expect(gateway.attempts, [false]);
+    expect(api.calls, ['login']);
+    expect(currentUser(tester)?.accountId, 'account-1');
+    expect(find.text('Анги'), findsOneWidget);
+  });
+
+  testWidgets('an Auth0 user who never registered cannot log in', (
+    tester,
+  ) async {
+    final gateway = FakeGateway();
+    final api = FakeAccountApi(registered: false);
+    await finishOnboarding(tester, gateway, api: api);
+
+    await tester.tap(find.text('Нэвтрэх'));
+    await tester.pumpAndSettle();
+
+    expect(api.calls, ['login']);
+    expect(gateway.forgotten, isTrue);
+    expect(currentUser(tester), isNull);
+    expect(find.text('Нэвтэрч чадсангүй. Дахин оролдоно уу.'), findsOneWidget);
+    // Still on the sign-in step, where signing up or skipping remains possible.
+    expect(find.text('Одоохондоо алгасах'), findsOneWidget);
   });
 
   testWidgets('the sign-in step can be skipped', (tester) async {
@@ -127,41 +273,23 @@ void main() {
     await tester.tap(find.text('Одоохондоо алгасах'));
     await tester.pumpAndSettle();
 
-    expect(gateway.signIns, 0);
+    expect(gateway.attempts, isEmpty);
     expect(find.text('Анги'), findsOneWidget);
   });
 
-  testWidgets('sign-in fails when the backend has no account for the user', (
-    tester,
-  ) async {
-    final gateway = FakeGateway();
-    final api = FakeAccountApi(offline: true);
-    await finishOnboarding(tester, gateway, api: api);
-
-    await tester.tap(buttonText('И-мэйлээр нэвтрэх'));
-    await tester.pumpAndSettle();
-
-    expect(api.calls, 1);
-    expect(gateway.forgotten, isTrue);
-    expect(currentUser(tester), isNull);
-    expect(find.text('Нэвтэрч чадсангүй. Дахин оролдоно уу.'), findsOneWidget);
-    // Still on the sign-in step, where skipping remains possible.
-    expect(find.text('Одоохондоо алгасах'), findsOneWidget);
-  });
-
-  testWidgets('signing in shows the account', (tester) async {
+  testWidgets('logging in from the profile shows the account', (tester) async {
     final gateway = FakeGateway();
     await openProfile(tester, gateway);
 
-    await tapVisible(tester, find.text('И-мэйлээр нэвтрэх'));
+    await tapVisible(tester, find.text('Нэвтрэх'));
 
-    expect(gateway.signIns, 1);
+    expect(gateway.attempts, [false]);
     expect(find.text('Бат'), findsWidgets);
     expect(find.text('Нэвтэрсэн: bat@example.mn'), findsOneWidget);
 
     await tapVisible(tester, find.text('Гарах'));
     expect(gateway.signedOut, isTrue);
-    expect(find.text('И-мэйлээр нэвтрэх'), findsOneWidget);
+    expect(find.text('Бүртгүүлэх'), findsOneWidget);
   });
 
   testWidgets('closing the login page keeps the guest state quietly', (
@@ -169,25 +297,27 @@ void main() {
   ) async {
     await openProfile(tester, FakeGateway(cancel: true));
 
-    await tapVisible(tester, find.text('И-мэйлээр нэвтрэх'));
+    await tapVisible(tester, find.text('Нэвтрэх'));
 
     expect(find.text('Нэвтэрч чадсангүй. Дахин оролдоно уу.'), findsNothing);
-    expect(find.text('И-мэйлээр нэвтрэх'), findsOneWidget);
+    expect(find.text('Нэвтрэх'), findsOneWidget);
   });
 
   testWidgets('without Auth0 config the buttons are disabled', (tester) async {
     await openProfile(tester, null);
 
-    final email = find.text('И-мэйлээр нэвтрэх');
-    await tester.scrollUntilVisible(email, 200);
+    final logIn = find.text('Нэвтрэх');
+    await tester.scrollUntilVisible(logIn, 200);
 
     expect(
       find.text('Энэ хувилбарт нэвтрэх тохиргоо хийгдээгүй байна.'),
       findsOneWidget,
     );
-    final button = tester.widget<ButtonStyleButton>(
-      find.ancestor(of: email, matching: find.bySubtype<ButtonStyleButton>()),
-    );
-    expect(button.onPressed, isNull);
+    for (final label in [logIn, find.text('Бүртгүүлэх')]) {
+      final button = tester.widget<ButtonStyleButton>(
+        find.ancestor(of: label, matching: find.bySubtype<ButtonStyleButton>()),
+      );
+      expect(button.onPressed, isNull);
+    }
   });
 }

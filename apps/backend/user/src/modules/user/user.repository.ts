@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { type User, users } from "@repo/db";
+import { eq, type User, users } from "@repo/db";
 
 import { databaseProviderToken } from "@/common/constants/provider_tokens.constants";
 import type {
@@ -20,31 +20,62 @@ export interface AuthProfile {
 export class UserRepository {
   constructor(@Inject(databaseProviderToken) private readonly db: Database) {}
 
+  async findByAuth0Sub(
+    auth0Sub: string,
+    db: DbExecutor = this.db,
+  ): Promise<User | null> {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.auth0Sub, auth0Sub));
+    return row ?? null;
+  }
+
   /**
-   * Creates the user on first sign-in. Later sign-ins refresh profile fields the
-   * token carries and keep stored values the token leaves out.
+   * Inserts the user. A second call for the same Auth0 user changes nothing
+   * and returns the row that is already there.
    */
-  async upsertFromAuth(
+  async create(profile: AuthProfile, db: DbExecutor = this.db): Promise<User> {
+    await db
+      .insert(users)
+      .values(profile)
+      .onConflictDoNothing({ target: users.auth0Sub });
+    const row = await this.findByAuth0Sub(profile.auth0Sub, db);
+    if (!row) throw new Error("user missing right after insert");
+    return row;
+  }
+
+  /**
+   * Refreshes the profile fields the token carries and keeps stored values
+   * the token leaves out. Null when the user doesn't exist. `emailVerified`
+   * is never taken from a later token: our own code check decides it.
+   */
+  async updateProfile(
     profile: AuthProfile,
     db: DbExecutor = this.db,
-  ): Promise<User> {
+  ): Promise<User | null> {
     const known = Object.fromEntries(
       Object.entries({
         email: profile.email,
-        emailVerified: profile.email === null ? null : profile.emailVerified,
         name: profile.name,
         pictureUrl: profile.pictureUrl,
       }).filter(([, value]) => value !== null),
     );
     const [row] = await db
-      .insert(users)
-      .values(profile)
-      .onConflictDoUpdate({
-        target: users.auth0Sub,
-        set: { ...known, updatedAt: new Date() },
-      })
+      .update(users)
+      .set({ ...known, updatedAt: new Date() })
+      .where(eq(users.auth0Sub, profile.auth0Sub))
       .returning();
-    if (!row) throw new Error("upsert returned no row");
+    return row ?? null;
+  }
+
+  async markEmailVerified(id: string, db: DbExecutor = this.db): Promise<User> {
+    const [row] = await db
+      .update(users)
+      .set({ emailVerified: true, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    if (!row) throw new Error("user missing while verifying email");
     return row;
   }
 }

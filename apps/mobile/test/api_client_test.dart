@@ -34,6 +34,33 @@ void main() {
     expect(account.name, 'Бат');
   });
 
+  test('register() and login() POST with the access token', () async {
+    final seen = <String>[];
+    final api = HttpAccountApi(
+      ApiClient(
+        baseUrl: 'http://api.test',
+        accessToken: () async => 'token-1',
+        client: MockClient((request) async {
+          seen.add(
+            '${request.method} ${request.url.path} '
+            '${request.headers['Authorization']}',
+          );
+          return http.Response('{"id":"0b7c2a4e","email":null}', 200);
+        }),
+      ),
+    );
+
+    await api.register();
+    final account = await api.login();
+
+    expect(seen, [
+      'POST /v1/auth/register Bearer token-1',
+      'POST /v1/auth/login Bearer token-1',
+    ]);
+    expect(account.id, '0b7c2a4e');
+    expect(account.email, isNull);
+  });
+
   test('an error status becomes an ApiException', () async {
     final client = ApiClient(
       baseUrl: 'http://api.test',
@@ -62,5 +89,61 @@ void main() {
 
     await expectLater(client.getJson('/v1/me'), throwsA(isA<ApiException>()));
     expect(called, isFalse);
+  });
+
+  test('verifyEmail() posts the code as JSON in the app language', () async {
+    late http.Request seen;
+    final api = HttpAccountApi(
+      ApiClient(
+        baseUrl: 'http://api.test',
+        accessToken: () async => 'token-1',
+        language: () => 'mn',
+        client: MockClient((request) async {
+          seen = request;
+          return http.Response('{"id":"0b7c2a4e","emailVerified":true}', 200);
+        }),
+      ),
+    );
+
+    final account = await api.verifyEmail('042137');
+
+    expect(seen.method, 'POST');
+    expect(seen.url.path, '/v1/auth/email/verify');
+    expect(seen.headers['Accept-Language'], 'mn');
+    expect(seen.headers['Content-Type'], startsWith('application/json'));
+    expect(jsonDecode(seen.body), {'code': '042137'});
+    expect(account.emailVerified, isTrue);
+  });
+
+  test('resendEmailCode() reads when the next code may be asked for', () async {
+    final api = HttpAccountApi(
+      ApiClient(
+        baseUrl: 'http://api.test',
+        accessToken: () async => 'token-1',
+        client: MockClient(
+          (request) async => http.Response(
+            '{"resendAvailableAt":"2026-12-30T03:01:00.000Z"}',
+            200,
+          ),
+        ),
+      ),
+    );
+
+    expect(await api.resendEmailCode(), DateTime.utc(2026, 12, 30, 3, 1));
+  });
+
+  test('an unverified account is read as unverified', () async {
+    final api = HttpAccountApi(
+      ApiClient(
+        baseUrl: 'http://api.test',
+        accessToken: () async => 'token-1',
+        client: MockClient(
+          (request) async =>
+              http.Response('{"id":"0b7c2a4e","emailVerified":false}', 200),
+        ),
+      ),
+    );
+
+    expect((await api.register()).emailVerified, isFalse);
   });
 }

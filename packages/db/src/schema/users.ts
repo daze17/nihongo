@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /**
- * App users. Sign-in itself (Google, Facebook, Apple, email) is handled by Auth0;
- * a row is created the first time a valid Auth0 access token reaches the API.
+ * App users. Auth0 holds the credentials; a row is created only when the app
+ * calls `POST /v1/auth/register` with a valid Auth0 access token.
  */
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),

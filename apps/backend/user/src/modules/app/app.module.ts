@@ -1,3 +1,4 @@
+import { BullModule } from "@nestjs/bullmq";
 import { Module, RequestMethod } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { LoggerModule } from "nestjs-pino";
@@ -13,6 +14,7 @@ import { DatabaseModule } from "@/modules/database/database.module";
 import { DocsModule } from "@/modules/docs/docs.module";
 import { HealthModule } from "@/modules/health/health.module";
 import { OrpcModule } from "@/modules/orpc/orpc.module";
+import { RedisModule } from "@/modules/redis/redis.module";
 import { UserModule } from "@/modules/user/user.module";
 
 @Module({
@@ -50,7 +52,15 @@ import { UserModule } from "@/modules/user/user.module";
         };
       },
     }),
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<Configuration, true>) => {
+        const { url, prefix } = configService.get("redis", { infer: true });
+        return { connection: { url }, prefix };
+      },
+    }),
     DatabaseModule,
+    RedisModule,
     OrpcModule,
     AuthModule,
     HealthModule,

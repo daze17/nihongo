@@ -8,7 +8,8 @@ import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/widgets.dart';
 import 'package:nihongo/features/auth/auth_controller.dart';
 
-/// Last onboarding step: sign in to keep progress, or skip and stay a guest.
+/// Last onboarding step: sign up or log in to keep progress, or skip and
+/// stay a guest.
 class SignInScreen extends ConsumerWidget {
   const new({super.key});
 
@@ -98,11 +99,29 @@ class SignInScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
                     ],
                     ChunkyButton(
-                      label: l10n.signInEmail,
-                      icon: Icons.mail_outline,
+                      label: l10n.signUp,
+                      icon: Icons.person_add_alt_1_outlined,
+                      onPressed: busy
+                          ? null
+                          : () => ref.read(authProvider.notifier).signUp(),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton(
                       onPressed: busy
                           ? null
                           : () => ref.read(authProvider.notifier).signIn(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        foregroundColor: AppColors.ink,
+                        side: const BorderSide(color: AppColors.line, width: 2),
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: AppRadii.button,
+                        ),
+                      ),
+                      child: Text(
+                        l10n.logIn,
+                        style: context.body(14, weight: FontWeight.w800),
+                      ),
                     ),
                     TextButton(
                       onPressed: busy ? null : () => context.go(Routes.home),
