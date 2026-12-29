@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:nihongo/app/shell.dart';
+import 'package:nihongo/features/auth/sign_in_screen.dart';
 import 'package:nihongo/features/class/class_screen.dart';
 import 'package:nihongo/features/home/home_screen.dart';
 import 'package:nihongo/features/learn/learn_screen.dart';
@@ -14,6 +15,7 @@ import 'package:nihongo/features/tests/tests_screen.dart';
 
 abstract final class Routes {
   static const onboarding = '/onboarding';
+  static const signIn = '/onboarding/account';
   static const home = '/home';
   static const learn = '/learn';
   static const tests = '/tests';
@@ -44,6 +46,7 @@ GoRouter buildRouter() => GoRouter(
       path: Routes.onboarding,
       builder: (_, _) => const OnboardingScreen(),
     ),
+    GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
     StatefulShellRoute.indexedStack(
       builder: (_, _, shell) => AppShell(shell: shell),
       branches: [

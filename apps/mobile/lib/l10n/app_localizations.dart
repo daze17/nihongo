@@ -818,29 +818,17 @@ abstract class AppLocalizations {
   /// **'Утас солих эсвэл ангидаа нэгдэхэд ахиц тань хадгалагдана.'**
   String get signInBody;
 
-  /// No description provided for @signInGoogle.
-  ///
-  /// In mn, this message translates to:
-  /// **'Google-ээр нэвтрэх'**
-  String get signInGoogle;
-
-  /// No description provided for @signInFacebook.
-  ///
-  /// In mn, this message translates to:
-  /// **'Facebook-ээр нэвтрэх'**
-  String get signInFacebook;
-
-  /// No description provided for @signInApple.
-  ///
-  /// In mn, this message translates to:
-  /// **'Apple-ээр нэвтрэх'**
-  String get signInApple;
-
   /// No description provided for @signInEmail.
   ///
   /// In mn, this message translates to:
   /// **'И-мэйлээр нэвтрэх'**
   String get signInEmail;
+
+  /// No description provided for @skipForNow.
+  ///
+  /// In mn, this message translates to:
+  /// **'Одоохондоо алгасах'**
+  String get skipForNow;
 
   /// No description provided for @signOut.
   ///

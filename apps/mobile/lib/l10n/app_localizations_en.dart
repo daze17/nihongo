@@ -441,16 +441,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep your progress when you change phones or join a class.';
 
   @override
-  String get signInGoogle => 'Continue with Google';
-
-  @override
-  String get signInFacebook => 'Continue with Facebook';
-
-  @override
-  String get signInApple => 'Continue with Apple';
-
-  @override
   String get signInEmail => 'Continue with email';
+
+  @override
+  String get skipForNow => 'Skip for now';
 
   @override
   String get signOut => 'Sign out';

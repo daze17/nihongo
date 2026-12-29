@@ -1,20 +1,18 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nihongo/app/theme.dart';
 import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/widgets.dart';
 import 'package:nihongo/features/auth/auth_controller.dart';
-import 'package:nihongo/features/auth/auth_gateway.dart';
 
-/// Sign-in buttons for guests, or the account and a sign-out button.
+/// The sign-in button for guests, or the account and a sign-out button.
 class AccountCard extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final configured = ref.watch(authGatewayProvider) != null;
+    final configured = ref.watch(accountApiProvider) != null;
     final auth = ref.watch(authProvider);
     final user = auth.value;
     final busy = auth.isLoading;
@@ -81,50 +79,33 @@ class AccountCard extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 12),
-            for (final method in _methodsFor(defaultTargetPlatform)) ...[
-              _SignInButton(
-                method: method,
-                onPressed: configured && !busy
-                    ? () => ref.read(authProvider.notifier).signIn(method)
-                    : null,
-              ),
-              const SizedBox(height: 8),
-            ],
+            _SignInButton(
+              onPressed: configured && !busy
+                  ? () => ref.read(authProvider.notifier).signIn()
+                  : null,
+            ),
           ],
         ],
       ),
     );
   }
-
-  /// Apple sign-in only on Apple devices, where the App Store requires it
-  /// alongside Google and Facebook.
-  static List<SignInMethod> _methodsFor(TargetPlatform platform) => [
-    SignInMethod.google,
-    SignInMethod.facebook,
-    if (platform == TargetPlatform.iOS) SignInMethod.apple,
-    SignInMethod.email,
-  ];
 }
 
 class _SignInButton extends StatelessWidget {
-  const new({required this.method, required this.onPressed});
+  const new({required this.onPressed});
 
-  final SignInMethod method;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final (IconData icon, String label) = switch (method) {
-      SignInMethod.google => (Icons.g_mobiledata, l10n.signInGoogle),
-      SignInMethod.facebook => (Icons.facebook, l10n.signInFacebook),
-      SignInMethod.apple => (Icons.apple, l10n.signInApple),
-      SignInMethod.email => (Icons.mail_outline, l10n.signInEmail),
-    };
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 24),
-      label: Text(label, style: context.body(14, weight: FontWeight.w800)),
+      icon: const Icon(Icons.mail_outline, size: 24),
+      label: Text(
+        l10n.signInEmail,
+        style: context.body(14, weight: FontWeight.w800),
+      ),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
         alignment: Alignment.centerLeft,

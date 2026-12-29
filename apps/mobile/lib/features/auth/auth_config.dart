@@ -8,6 +8,9 @@ abstract final class AuthConfig {
   /// Identifier of the Nihongo API in Auth0. Access tokens are issued for it.
   static const audience = String.fromEnvironment('AUTH0_AUDIENCE');
 
+  /// Auth0 database connection: accounts with an email and a password.
+  static const connection = 'Username-Password-Authentication';
+
   /// Custom URL scheme for the login callback. Must match `auth0Scheme` on Android.
   static const scheme = 'com.bilguun.nihongo';
 

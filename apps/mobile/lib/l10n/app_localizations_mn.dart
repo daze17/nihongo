@@ -441,16 +441,10 @@ class AppLocalizationsMn extends AppLocalizations {
       'Утас солих эсвэл ангидаа нэгдэхэд ахиц тань хадгалагдана.';
 
   @override
-  String get signInGoogle => 'Google-ээр нэвтрэх';
-
-  @override
-  String get signInFacebook => 'Facebook-ээр нэвтрэх';
-
-  @override
-  String get signInApple => 'Apple-ээр нэвтрэх';
-
-  @override
   String get signInEmail => 'И-мэйлээр нэвтрэх';
+
+  @override
+  String get skipForNow => 'Одоохондоо алгасах';
 
   @override
   String get signOut => 'Гарах';

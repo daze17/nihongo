@@ -98,7 +98,7 @@ Every error, from oRPC or Nest, comes back as `application/problem+json`.
 
 ## Auth0 setup
 
-Sign-in (Google, Facebook, Apple, email) runs on Auth0. The API only checks Auth0 access
+Sign-in (email and password) runs on Auth0. The API only checks Auth0 access
 tokens (`apps/backend/user/src/auth`) and creates a `users` row on the first `GET /v1/me`.
 Without Auth0 settings the app stays in guest mode and `/v1/me` answers 503.
 
@@ -112,11 +112,11 @@ Without Auth0 settings the app stays in guest mode and `/v1/me` answers 503.
      com.bilguun.nihongo://DOMAIN/ios/com.bilguun.nihongo/callback,
      com.bilguun.nihongo://DOMAIN/android/com.bilguun.nihongo/callback
      ```
-4. **Authentication → Social**: add Google, Facebook and Apple, and enable each for the
-   native app. Auth0's built-in Google keys only work for testing. Production needs your own
-   Google OAuth client, a Meta app (public Facebook login needs Meta's app review), and an
-   Apple Services ID with a Sign in with Apple key. Email sign-in uses the default database
-   connection or Passwordless email.
+4. **Authentication → Database**: keep the default `Username-Password-Authentication`
+   connection and enable it for the native app (**Applications → your app → Connections**).
+   The app opens Auth0's login page for that connection only, so no social buttons appear.
+   On the API, open **Application Access** and authorize the native app for user access;
+   new tenants refuse the login otherwise.
 5. **Actions → Library → Create Action (Post Login)**, deploy it, and add it to the Login flow.
    Access tokens only carry the user id by default; this adds the profile the API stores:
 

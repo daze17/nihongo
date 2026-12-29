@@ -6,11 +6,21 @@ import 'package:nihongo/app/router.dart';
 import 'package:nihongo/app/theme.dart';
 import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/widgets.dart';
+import 'package:nihongo/features/auth/auth_controller.dart';
 import 'package:nihongo/features/onboarding/onboarding_controller.dart';
 
 /// "Make your wish": pick a path to Japan and paint Daru's first eye.
 class OnboardingScreen extends ConsumerWidget {
   const new({super.key});
+
+  /// Guests are offered sign-in before the first lesson; a build without
+  /// sign-in, or someone already signed in, goes straight to the app.
+  static void _finish(BuildContext context, WidgetRef ref) {
+    final offerSignIn =
+        ref.read(accountApiProvider) != null &&
+        ref.read(authProvider).value == null;
+    context.go(offerSignIn ? Routes.signIn : Routes.home);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,14 +129,14 @@ class OnboardingScreen extends ConsumerWidget {
                           ? Icons.flight_takeoff_rounded
                           : Icons.brush_rounded,
                       onPressed: state.wishMade
-                          ? () => context.go(Routes.home)
+                          ? () => _finish(context, ref)
                           : () {
                               HapticFeedback.mediumImpact().ignore();
                               controller.makeWish();
                             },
                     ),
                     TextButton(
-                      onPressed: () => context.go(Routes.home),
+                      onPressed: () => _finish(context, ref),
                       child: Text(
                         l10n.haveClassCode,
                         style: context.body(
