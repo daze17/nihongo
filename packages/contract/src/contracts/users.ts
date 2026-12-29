@@ -1,6 +1,6 @@
 import { oc } from "@orpc/contract";
 
-import { MeResponseBody } from "@/schemas/dtos/users";
+import { ProfileResponseBody } from "@/schemas/dtos/users";
 import { requiresAuth } from "./auth";
 
 export const usersContract = {
@@ -13,5 +13,5 @@ export const usersContract = {
       tags: ["users"],
       spec: requiresAuth,
     })
-    .output(MeResponseBody),
+    .output(ProfileResponseBody),
 };
