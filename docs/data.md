@@ -8,7 +8,7 @@ The diagrams are in [data.drawio](data.drawio), which has three pages. Open it a
 | ------------------- | -------------------------------------------------- | -------------------------------------------------- |
 | Database (ER)       | All 13 tables, keys, relations and indexes         | `packages/db/src/schema`, as built                 |
 | Sign-in flow        | Sequence from tapping "Sign in" to the `users` row | The auth and user modules, as built                |
-| Sync flow (planned) | Sequence of a progress sync and its conflict rules | `PLAN.md` step 7d; the endpoint does not exist yet |
+| Sync flow (planned) | Sequence of a progress sync and its conflict rules | `PLAN.md` step 6d; the endpoint does not exist yet |
 
 The source of truth for the schema is the Drizzle code in `packages/db/src/schema`. When a migration changes a table, update the ER page and the tables below in the same pull request.
 

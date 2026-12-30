@@ -39,7 +39,7 @@ Local development needs none of the planned services: Postgres, Redis, MinIO and
 
 **Auth0.** Its built-in Google keys work for testing only. Production needs your own Google OAuth client, a Meta app and an Apple Services ID with a Sign in with Apple key, which is why Google Cloud, Meta and Apple appear as separate rows. The tenant region matters for latency; the README suggests Japan. Setup steps are in the README under "Auth0 setup".
 
-**Amazon SES.** A new account starts in the sandbox, where it can only send to addresses you have verified yourself; request production access before the pilot. Verify the sending domain (DKIM records at the DNS host) so mail does not land in spam, and create an IAM user allowed only `ses:SendEmail` for the API. Billing is per email sent.
+**Amazon SES.** A new account starts in the sandbox, where it can only send to addresses you have verified yourself; request production access before the release. Verify the sending domain (DKIM records at the DNS host) so mail does not land in spam, and create an IAM user allowed only `ses:SendEmail` for the API. Billing is per email sent.
 
 **Redis host.** The API needs it in production as soon as email verification ships: the email queue lives there. Pick a provider reachable from Fly.io.
 

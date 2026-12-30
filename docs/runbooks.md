@@ -121,7 +121,7 @@ The image listens on **8080** (`APP_PORT`), runs as the `node` user, and has a b
 
 ## 4. Deploy the API
 
-**Unverified.** `fly.toml` and `.github/workflows/deploy-api.yml` do not exist yet (PLAN.md, step 7e).
+**Unverified.** `fly.toml` and `.github/workflows/deploy-api.yml` do not exist yet (PLAN.md, step 6e).
 
 ### One-time setup
 
@@ -254,7 +254,7 @@ If a secret was committed to git, rotate it first, then remove it from the repo.
 
 ## 8. Release the mobile app
 
-Building works today. Signing, store accounts and uploads are **Unverified** (PLAN.md, phase 10).
+Building works today. Signing, store accounts and uploads are **Unverified** (PLAN.md, phase 9).
 
 **Known gap:** the build scripts do not pass a production config. `config/dev.json` is only used by `pnpm dev`, and the `dev`/`prod` flavors in the plan are not built yet. Until they are, pass the file yourself as shown below.
 

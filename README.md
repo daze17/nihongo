@@ -1,11 +1,15 @@
 # Nihongo
 
-Duolingo-style Japanese learning app. Flutter mobile app and TypeScript packages in a Turborepo monorepo.
+Japanese learning app for Mongolians, explained in Mongolian. Flutter mobile app and TypeScript packages in a Turborepo monorepo.
 See [PLAN.md](PLAN.md) for the full build plan.
+
+## MVP scope
+
+The MVP is **authentication** (sign up, log in, email verification) and **learning Japanese** (kana and the first N5 units, lessons, review, progress synced to the account). Mock tests, the "Ready for Japan" checklist and school classes come after the MVP; see [decision 0012](docs/decisions/0012-mvp-scope.md).
 
 ## Design
 
-- [Mobile app design](https://claude.ai/artifact/7j47DVn7wfRuq9QV5pow9S#page-dcb81aee8d83): every screen of the mobile app, with the colour and type foundations.
+- [Mobile app design](https://claude.ai/artifact/7j47DVn7wfRuq9QV5pow9S): the MVP screens first, then the screens for later stages, with the colour and type foundations.
 - Logo files are in `apps/mobile/assets/brand/` (SVG) and `apps/mobile/assets/brand/png/`.
 
 The design link is private. Ask the owner for access.

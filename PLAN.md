@@ -1,8 +1,10 @@
 # Japanese Learning App – Build Plan
 
-Mobile app that teaches Mongolians Japanese and tracks what they still need before they can
-go to Japan. Flutter app inside a Turborepo monorepo, NestJS + Drizzle + Postgres backend,
-TypeScript content pipeline.
+Mobile app that teaches Mongolians Japanese, explained in Mongolian. Flutter app inside a
+Turborepo monorepo, NestJS + Drizzle + Postgres backend, TypeScript content pipeline.
+
+**MVP scope: authentication and learning Japanese.** Mock tests, Japan readiness and school
+classes are post-MVP (see [decision 0012](docs/decisions/0012-mvp-scope.md)).
 
 Work top to bottom. Each phase ends with something runnable. Don't start the next
 phase until the checklist for the current one is done.
@@ -13,38 +15,38 @@ Legend: `- [ ]` todo · `- [x]` done · **Verify:** lines are the exit criteria 
 
 ## Product direction
 
-General Japanese apps are a crowded market (Duolingo, LingoDeer, Busuu, Anki, Renshuu,
-WaniKani, Bunpro). This app is not another one of those. It answers two questions for one
-group of people:
+The MVP does two things and nothing else:
 
-> **"How good is my Japanese?"** and **"What else do I need before I can go to Japan?"**
+1. **Authentication.** Sign up, log in and verify an email address, so a learner has an account
+   and their progress follows it to any device.
+2. **Learning Japanese.** Kana → first N5 units, explained in **Mongolian first** (English
+   second), in short lessons with spaced-repetition review. Lessons work offline.
 
-- **Who:** Mongolians preparing to work or study in Japan, mostly on the Specified Skilled
-  Worker (特定技能) route, plus engineers and students.
-- **Learning Japanese (the core):** kana → N5 / A2 → N4, explained in **Mongolian first**
-  (English second), with mock **JFT-Basic** and **JLPT N4** tests and job-field vocabulary
-  (care, food service, agriculture, aviation).
-- **Japan readiness:** the student picks a path (Specified Skilled Worker + field, engineer,
-  student). The app shows every requirement for that path – Japanese level, skills test,
-  documents, pre-departure training – with their status, and one **"Ready for Japan: N%"** score.
-  Teachers confirm items such as a passed exam, so the score can be trusted.
-- **Who pays:** organisations that send people to Japan. First pilot target: **GTN Mongolia**'s
-  Japanese language school in Ulaanbaatar (GTN runs recruitment, pre-departure training and
-  post-arrival support for Mongolians going to Japan). Students use it free through their school.
-- **Requirements data:** exact requirements differ by field and change over time. Source them
-  from GTN Mongolia's training team and official Japanese government pages, keep them in
-  content files (not code), and date-stamp every rule.
+- **Who:** Mongolians learning Japanese, most of them preparing to work or study in Japan.
+- **Why not another general app:** general Japanese apps are a crowded market (Duolingo,
+  LingoDeer, Busuu, Anki, Renshuu, WaniKani, Bunpro), and they explain in English. Mongolian
+  explanations and mnemonics are what the MVP has that they don't.
+- **In the MVP:** account (Auth0 sign-in, email verification, delete account), kana and first N5
+  course, lesson engine, review, progress sync, audio, store release.
+- **Not in the MVP:** mock tests, the "Ready for Japan" score and requirement checklist, classes
+  and teacher tools, anything paid.
 
-**Stages.** Build stage 1 first; the later stages reuse its data and are on the roadmap.
+**After the MVP.** The longer-term product also answers _"What else do I need before I can go to
+Japan?"_ for people on the Specified Skilled Worker (特定技能) route, engineers and students: mock
+**JFT-Basic** and **JLPT N4** tests, every requirement for the chosen path with its status, and
+one **"Ready for Japan: N%"** score that teachers confirm. Organisations that send people to
+Japan would pay for that (first pilot target: **GTN Mongolia**'s Japanese language school in
+Ulaanbaatar). None of it is built until the learning app has users who come back.
+
+**Stages.** Build stage 1 only; the later stages reuse its accounts and learning data.
 
 | Stage                     | What the app does                                                               | Status   |
 | ------------------------- | ------------------------------------------------------------------------------- | -------- |
-| 1. Learn + get ready      | Course, mock tests, requirement checklist, readiness score, school classes      | **MVP**  |
-| 2. Get hired              | Verified candidate profile for employers (level, readiness, interview answers)  | Post-MVP |
-| 3. Prepare to leave       | Pre-departure training: workplace Japanese, manners, life rules                 | Post-MVP |
-| 4. Arrive + live in Japan | Arrival checklist (residence card, housing, SIM, bank) and support in Mongolian | Post-MVP |
-
-Validate stage 1 with the pilot school before building past Milestone 1 (Phase 0 checklist).
+| 1. Learn                  | Account, kana → N5 course, review, progress sync                                | **MVP**  |
+| 2. Test + get ready       | Mock tests, requirement checklist, readiness score, school classes              | Post-MVP |
+| 3. Get hired              | Verified candidate profile for employers (level, readiness, interview answers)  | Post-MVP |
+| 4. Prepare to leave       | Pre-departure training: workplace Japanese, manners, life rules                 | Post-MVP |
+| 5. Arrive + live in Japan | Arrival checklist (residence card, housing, SIM, bank) and support in Mongolian | Post-MVP |
 
 ---
 
@@ -57,34 +59,35 @@ flowchart LR
     P2 --> P3[3 Content<br/>pipeline]
     P3 --> P4[4 Lesson engine<br/>kana → N5]
     P4 --> P5[5 SRS]
-    P5 --> P6[6 Mock tests +<br/>Japan readiness]
-    P6 --> M1{{🎉 Milestone 1<br/>Learn + readiness,<br/>offline}}
-    M1 --> P7[7 Backend<br/>auth · sync · classes]
-    P7 --> P8[8 Audio]
-    P8 --> P9[9 Polish +<br/>motivators]
-    P9 --> P10[10 Release]
-    P10 --> M2{{🚀 Milestone 2<br/>Pilot school live}}
-    M2 --> P11[Post-MVP:<br/>N4 · hiring · departure · life in Japan]
+    P5 --> M1{{🎉 Milestone 1<br/>Learn Japanese,<br/>offline}}
+    M1 --> P6[6 Backend<br/>auth · sync · deploy]
+    P6 --> P7[7 Audio]
+    P7 --> P8[8 Polish +<br/>motivators]
+    P8 --> P9[9 Release]
+    P9 --> M2{{🚀 Milestone 2<br/>MVP in the stores}}
+    M2 --> P10[Post-MVP:<br/>tests · readiness · schools · hiring]
 
     style M1 fill:#ffe9a8,stroke:#c9a227
     style M2 fill:#c8f7c5,stroke:#3c9d3c
 ```
 
-| #      | Phase                        | What you can do when it's done                                      | Rough effort         |
-| ------ | ---------------------------- | ------------------------------------------------------------------- | -------------------- |
-| 0      | Prerequisites                | Tools installed, accounts created, pilot school found               | 1 day                |
-| 1      | Monorepo                     | `pnpm turbo run lint test` passes, empty Flutter app runs           | 1 day                |
-| 2      | Flutter foundation           | Navigation, theme, local DB, settings that persist                  | 3–4 days             |
-| 3      | Content pipeline             | Lessons, tests and requirement rules generated from content files   | 4–5 days             |
-| 4      | Lesson engine + kana → N5    | Play kana and first N5 lessons with 5 exercise types                | 2–3 weeks            |
-| 5      | SRS                          | Review tab shows due items, weak ones come back sooner              | 3–4 days             |
-| 6      | Mock tests + Japan readiness | Take a mock JFT-Basic; see requirements and "Ready for Japan" score | 1.5–2 weeks          |
-| **M1** | **Learn + readiness app**    | **Shippable to the pilot class as a TestFlight / internal build**   | **~8 weeks total**   |
-| 7      | Backend                      | Auth0 sign-in, progress sync, classes with join codes, teacher view | 2–3 weeks            |
-| 8      | Audio                        | Native-quality TTS for every item, cached offline                   | 2–3 days             |
-| 9      | Polish + motivators          | Onboarding, daily goal, streak, reminders, analytics, crash reports | 1 week               |
-| 10     | Release                      | Live on App Store + Google Play, pilot class using it               | 1 week + review time |
-| **M2** | **Pilot school live**        |                                                                     | **~14 weeks total**  |
+| #      | Phase                     | What you can do when it's done                                      | Rough effort         |
+| ------ | ------------------------- | ------------------------------------------------------------------- | -------------------- |
+| 0      | Prerequisites             | Tools installed, accounts created                                   | 1 day                |
+| 1      | Monorepo                  | `pnpm turbo run lint test` passes, empty Flutter app runs           | 1 day                |
+| 2      | Flutter foundation        | Navigation, theme, local DB, settings that persist                  | 3–4 days             |
+| 3      | Content pipeline          | Lessons generated from content files                                | 4–5 days             |
+| 4      | Lesson engine + kana → N5 | Play kana and first N5 lessons with 5 exercise types                | 2–3 weeks            |
+| 5      | SRS                       | Review tab shows due items, weak ones come back sooner              | 3–4 days             |
+| **M1** | **Learn Japanese app**    | **Playable offline as a TestFlight / internal build**               | **~6 weeks total**   |
+| 6      | Backend                   | Sign-up, login, email verification, progress sync, production API   | 2 weeks              |
+| 7      | Audio                     | Native-quality TTS for every item, cached offline                   | 2–3 days             |
+| 8      | Polish + motivators       | Onboarding, daily goal, streak, reminders, analytics, crash reports | 1 week               |
+| 9      | Release                   | Live on App Store + Google Play                                     | 1 week + review time |
+| **M2** | **MVP in the stores**     |                                                                     | **~11 weeks total**  |
+
+Auth (6c) was built ahead of this order: sign-up, login and email verification already work end
+to end. The lesson side (phases 3–5) is the open work.
 
 Effort assumes evenings/weekends, one person. Halve it if full-time.
 
@@ -274,12 +277,10 @@ That's all you need.
 - [ ] Register Apple Developer account (needed for TestFlight, takes a few days to approve)
 - [ ] Register Google Play developer account
 
-**Market check (in parallel with Phases 1–6)**
+**Market check (in parallel with Phases 1–5)**
 
-- [ ] Interview 5–10 Japanese language schools / sending agencies in Mongolia: what they use, where students fail, would they pay, how much
 - [ ] Mongolian landing page with an email / phone sign-up; measure interest
-- [ ] Pitch the pilot to GTN Mongolia's language school: one class, one month, Milestone 1 build
-- [ ] Get the requirement checklist for the Specified Skilled Worker route (Japanese level, skills test per field, documents, pre-departure training, Mongolian government steps) from GTN Mongolia's training team; cross-check with official pages
+- [ ] Find 10–20 learners for the closed beta (Phase 9)
 
 ---
 
@@ -457,8 +458,8 @@ stateDiagram-v2
 
 ### Home / path
 
-Home ends up showing the readiness score, today's lesson and the next requirement (Phase 6b).
-The course path is one tab, not the whole app.
+Home shows today's lesson, the reviews that are due, the daily goal and the streak.
+The course path is its own tab.
 
 - [ ] Course screen: vertical list of unit → lesson nodes, locked / available / completed states
 - [ ] Unit header with title and colour
@@ -489,55 +490,13 @@ flowchart LR
 
 ---
 
-## 8. Phase 6 – Mock tests + Japan readiness
+## 8. Phase 6 – Backend (NestJS + Drizzle + Postgres)
 
-Goal: a student knows their Japanese level and exactly what is left before they can go.
+Goal: accounts, cloud sync, audio hosting. Lessons must still work fully offline.
+Done in sub-steps, each deployable on its own. Auth (6c) is one of the MVP's two pillars and
+was built first; sync (6d) is what makes an account worth having.
 
-```
- Home                          Requirements (SSW · Care)
-┌────────────────────────┐    ┌──────────────────────────────┐
-│ READY FOR JAPAN   45%  │    │ ✓ Passport                   │
-│ ███████░░░░░░░░        │    │ ◐ Japanese: JFT-Basic A2     │
-│ Next: JFT mock test    │ →  │     mock 182/250 (need 200)  │
-│────────────────────────│    │ ○ Care skills test           │
-│ Today: N5 Unit 3 ▶     │    │ ○ Care Japanese test         │
-│ Exam in 42 days        │    │ ○ Health check               │
-└────────────────────────┘    │ ○ Pre-departure training     │
-                              └──────────────────────────────┘
-```
-
-### 6a. Mock tests
-
-- [ ] Test content schema in `packages/schema`: sections, questions (text, audio, image), timing, scoring
-- [ ] Mock **JFT-Basic**: 4 sections (script & vocabulary, conversation & expression, listening,
-      reading), timed, score out of 250 with the pass line from content
-- [ ] Mock **JLPT N4** (after N5 content exists)
-- [ ] Result screen: total, per-section score, weakest topics → "practise these" links into lessons
-- [ ] Drift `test_attempts` table; readiness uses the best recent attempt
-- [ ] Job-field vocabulary sets (care, food service, agriculture, aviation) with practice questions
-- [ ] Verify: a full mock test can be taken offline, resumed after app kill, and scored
-
-### 6b. Japan readiness
-
-- [ ] `packages/content/requirements/*.yaml`: one file per path (SSW + field, engineer, student),
-      each item with type (`japanese_level`, `skills_test`, `document`, `training`), how it is
-      met, source URL and `checkedAt` date
-- [ ] Onboarding: pick a path and field, target departure month, exam date if booked
-- [ ] Requirements screen: checklist with status (done / in progress / not started) and what to do next
-- [ ] Items the app can measure fill in themselves (Japanese level from mock tests, training from lessons)
-- [ ] Items the student reports (documents) are ticked by the student; teacher confirmation comes in Phase 7f
-- [ ] Readiness score: weighted progress over the path's requirements; Home shows it with the next step
-- [ ] Reminders for exam dates and expiring documents
-- [ ] Verify: changing a requirement file changes the checklist without a Dart change
-
----
-
-## 9. Phase 7 – Backend (NestJS + Drizzle + Postgres)
-
-Goal: accounts, cloud sync, audio hosting. App must still work fully offline.
-Done in four sub-steps, each deployable on its own.
-
-### 7a. Database package (`packages/db`)
+### 6a. Database package (`packages/db`)
 
 - [x] Drizzle schema files, one per domain:
   - `users (id uuid pk, auth0_sub unique, email, email_verified, name, picture_url, created_at, updated_at, deleted_at)`. Sessions and refresh tokens live in Auth0, so there is no `refresh_tokens` table
@@ -554,7 +513,7 @@ Done in four sub-steps, each deployable on its own.
 - [x] `seed.ts` imports `packages/content` output into content tables
 - [x] Verify: `docker compose up -d && pnpm db:migrate && pnpm db:seed` on a clean DB
 
-### 7b. API skeleton (`apps/backend/user`)
+### 6b. API skeleton (`apps/backend/user`)
 
 - [x] NestJS 12 (ESM) in `apps/backend/user`, pnpm workspace, strict TS, `@repo/*` workspace deps
 - [x] Config module with zod-validated env (base vars and `AUTH0_DOMAIN`, `AUTH0_AUDIENCE` done; add `R2_*`, `SENTRY_DSN` as features land)
@@ -570,7 +529,7 @@ Done in four sub-steps, each deployable on its own.
 - [x] Multi-stage `Dockerfile` (pnpm fetch → build → node:22-slim runtime, non-root user)
 - [x] Verify: `docker build` + run container → `/health` returns 200
 
-### 7b′. Move the API onto oRPC (do this before 7c, while only 3 endpoints exist)
+### 6b′. Move the API onto oRPC (do this before 6c, while only 3 endpoints exist)
 
 Why: one contract defines path, input and output for every endpoint. The backend implements it,
 the OpenAPI spec is generated from it, the Dart client is generated from that spec, and the
@@ -592,27 +551,32 @@ packages/schema (zod) ─▶ packages/contract (oRPC) ─┬─▶ apps/backend/
 - [x] Update e2e tests; guards and pipes only run over HTTP, not in `call()` unit tests
 - [x] Verify: `/v1/content/*` responses unchanged, `openapi.json` paths unchanged, e2e green
 
-### 7c. Auth (Auth0)
+### 6c. Auth (Auth0)
 
 Auth0 hosts sign-in and sessions. The API never sees passwords or social-provider tokens;
 it verifies Auth0 access tokens and keeps its own `users` row per Auth0 user.
+The MVP signs in with email and password only; social connections can be switched on in Auth0
+later without an API change.
 
 - [x] Contract `users.me` (`GET /v1/me`), marked with a bearer security scheme in openapi.json
 - [x] `AuthGuard` verifies RS256 access tokens with `jose` against `https://AUTH0_DOMAIN/.well-known/jwks.json` (issuer + audience checked); 401 problem+json with `WWW-Authenticate: Bearer`, 503 when Auth0 isn't configured
 - [x] `users` keyed by `auth0_sub`; first `GET /v1/me` creates the row, later calls refresh profile fields the token carries
 - [x] Post-Login Action adds `email`, `email_verified`, `name`, `picture` as namespaced claims (README, "Auth0 setup")
 - [x] Unit tests with a local key pair; e2e tests sign real tokens against the test database
+- [x] `POST /v1/auth/register` creates the account, `POST /v1/auth/login` answers 404 for anyone who never registered
+- [x] Email verification with the API's own 6-digit code (`/v1/auth/email/verify`, `/v1/auth/email/resend`), sent through a BullMQ queue; see [decision 0011](docs/decisions/0011-own-email-verification.md)
+- [x] Flutter: sign-in screen and code screen; the router holds an unverified user on the code screen
 - [x] Flutter: `auth0_flutter` with Google, Facebook, Apple (iOS only) and email buttons on Profile; credentials stored and refreshed by its credentials manager; guest mode when not configured
 - [ ] Create the Auth0 tenant, API, native app and social connections (README, "Auth0 setup")
-- [ ] Production social apps: Google OAuth client, Meta app + app review, Apple Services ID + key
-- [ ] Mobile API client sends `Authorization: Bearer` from `credentialsManager.credentials()` (lands with sync, 7d)
+- [ ] (post-MVP, optional) Production social apps: Google OAuth client, Meta app + app review, Apple Services ID + key
+- [ ] Mobile API client sends `Authorization: Bearer` from `credentialsManager.credentials()` (lands with sync, 6d)
 - [ ] `DELETE /v1/me` – soft delete + delete the Auth0 user via the Management API; purge job after 30 days (App Store requirement)
 - [ ] Guest → account merge: first sync after sign-in uploads the guest's local progress
 - [ ] Prompt to sign in after Unit 1 ("save your progress")
 - [ ] Rate limiting (`@nestjs/throttler`) on signed-in routes
 - [ ] Verify on devices: each provider signs in, token refresh after expiry, sign-out clears the session
 
-### 7d. Sync
+### 6d. Sync
 
 - [ ] Contract `sync.push` in `packages/contract`; zod input/output reused from `packages/schema`
 - [ ] `POST /sync` – body `{ deviceId, lastSyncAt, changes: { userStats?, lessonProgress[], itemReviews[], achievements[] } }`
@@ -624,7 +588,7 @@ it verifies Auth0 access tokens and keeps its own `users` row per Auth0 user.
 - [ ] Generate Dart client from `openapi.json` (`openapi-generator` dart-dio) into `apps/mobile/lib/api/` as a turbo task depending on `backend#openapi`
 - [ ] Verify: complete lessons on device A, log in on device B, progress appears; go offline on A, do lessons, come back → merges cleanly
 
-### 7e. Storage, jobs, deploy
+### 6e. Storage, jobs, deploy
 
 - [ ] R2 bucket `nihongo-media` (public read via custom domain), MinIO locally with same bucket name
 - [ ] `StorageService` using `@aws-sdk/client-s3`; presigned upload for avatars
@@ -638,19 +602,9 @@ it verifies Auth0 access tokens and keeps its own `users` row per Auth0 user.
 - [ ] Backups: confirm Neon PITR enabled; test a restore once and write down the steps
 - [ ] Verify: prod `/health` green, Flutter prod flavor syncs against it
 
-### 7f. Classes for the pilot school
-
-- [ ] `organizations`, `org_members (role: owner | teacher | student)`, `classes`, `class_members` tables
-- [ ] Join a class with a code or QR in the app
-- [ ] Teacher web view (in `apps/admin` with an org-scoped role): roster, lessons done, mock test
-      scores, readiness per student, weak topics for the class
-- [ ] Teachers confirm requirement items (exam passed, documents checked); confirmed items show a badge
-- [ ] Homework: assign lessons or a mock test with a due date
-- [ ] Verify: a teacher sees a student's mock score and readiness within a minute of a sync
-
 ---
 
-## 10. Phase 8 – Audio
+## 9. Phase 7 – Audio
 
 - [ ] Script `packages/content/gen-audio.ts`: for every kana/vocab/sentence without audio, call Azure TTS (ja-JP-NanamiNeural), save mp3, upload to R2 via `StorageService` logic (shared S3 helper in `packages/db` or a tiny `packages/storage`), write key back into content JSON
 - [ ] Bundle kana audio in app assets (tiny); stream vocab/sentence audio with on-device cache (`just_audio` + `flutter_cache_manager`)
@@ -660,26 +614,26 @@ it verifies Auth0 access tokens and keeps its own `users` row per Auth0 user.
 
 ---
 
-## 11. Phase 9 – Polish, motivators & instrumentation
+## 10. Phase 8 – Polish, motivators & instrumentation
 
 Motivators support the course; they are not the product.
 
-- [ ] Daily goal + streak (with a fake-clock test), XP for lessons and tests
-- [ ] Daily reminder notification; exam-date and document reminders from Phase 6b
-- [ ] Onboarding flow: path + field, daily goal, notification permission, optional sign-in, class code
-- [ ] Animations: path node pop, XP count-up, readiness score fill
+- [ ] Daily goal + streak (with a fake-clock test), XP for lessons and reviews
+- [ ] Daily reminder notification
+- [ ] Onboarding flow: daily goal, notification permission, sign up or log in
+- [ ] Animations: path node pop, XP count-up
 - [ ] Haptics on answer
 - [ ] Empty states, error states, offline banner
 - [ ] Accessibility: semantics labels, font scaling, reduce-motion respected
 - [ ] Review all Mongolian and English strings with a native speaker / teacher (localisation itself starts in Phase 2)
-- [ ] Analytics: PostHog (self-host or cloud), events: lesson_start, lesson_complete, exercise_answer, test_complete, requirement_done
+- [ ] Analytics: PostHog (self-host or cloud), events: sign_up, lesson_start, lesson_complete, exercise_answer, review_complete
 - [ ] Crash reporting: Sentry
 - [ ] Performance pass: 60 fps on a mid-range Android device, cold start < 2 s
 - [ ] Privacy policy + terms page (required by both stores)
 
 ---
 
-## 12. Phase 10 – Release
+## 11. Phase 9 – Release
 
 - [ ] App name, bundle IDs, icons (all sizes), splash
 - [ ] iOS: signing, capabilities (Sign in with Apple, Push), `flutter build ipa`, upload to TestFlight
@@ -691,11 +645,73 @@ Motivators support the course; they are not the product.
 
 ---
 
-## 13. Post-MVP roadmap (pick in order of pilot feedback)
+## 12. Post-MVP roadmap (pick in order of user feedback)
+
+### Stage 2 – Test and get ready
+
+Was Phase 6 and step 7f of the first plan; moved out of the MVP by
+[decision 0012](docs/decisions/0012-mvp-scope.md). Goal: a student knows their Japanese level and
+exactly what is left before they can go.
+
+```
+ Home                          Requirements (SSW · Care)
+┌────────────────────────┐    ┌──────────────────────────────┐
+│ READY FOR JAPAN   45%  │    │ ✓ Passport                   │
+│ ███████░░░░░░░░        │    │ ◐ Japanese: JFT-Basic A2     │
+│ Next: JFT mock test    │ →  │     mock 182/250 (need 200)  │
+│────────────────────────│    │ ○ Care skills test           │
+│ Today: N5 Unit 3 ▶     │    │ ○ Care Japanese test         │
+│ Exam in 42 days        │    │ ○ Health check               │
+└────────────────────────┘    │ ○ Pre-departure training     │
+                              └──────────────────────────────┘
+```
+
+#### Mock tests
+
+- [ ] Test content schema in `packages/schema`: sections, questions (text, audio, image), timing, scoring
+- [ ] Mock **JFT-Basic**: 4 sections (script & vocabulary, conversation & expression, listening,
+      reading), timed, score out of 250 with the pass line from content
+- [ ] Mock **JLPT N4** (after N5 content exists)
+- [ ] Result screen: total, per-section score, weakest topics → "practise these" links into lessons
+- [ ] Drift `test_attempts` table; readiness uses the best recent attempt
+- [ ] Job-field vocabulary sets (care, food service, agriculture, aviation) with practice questions
+- [ ] Verify: a full mock test can be taken offline, resumed after app kill, and scored
+
+#### Japan readiness
+
+- [ ] `packages/content/requirements/*.yaml`: one file per path (SSW + field, engineer, student),
+      each item with type (`japanese_level`, `skills_test`, `document`, `training`), how it is
+      met, source URL and `checkedAt` date
+- [ ] Onboarding: pick a path and field, target departure month, exam date if booked
+- [ ] Requirements screen: checklist with status (done / in progress / not started) and what to do next
+- [ ] Items the app can measure fill in themselves (Japanese level from mock tests, training from lessons)
+- [ ] Items the student reports (documents) are ticked by the student; teacher confirmation comes with classes, below
+- [ ] Readiness score: weighted progress over the path's requirements; Home shows it with the next step
+- [ ] Reminders for exam dates and expiring documents
+- [ ] Verify: changing a requirement file changes the checklist without a Dart change
+
+#### Classes for a pilot school
+
+- [ ] `organizations`, `org_members (role: owner | teacher | student)`, `classes`, `class_members` tables
+- [ ] Join a class with a code or QR in the app
+- [ ] Teacher web view (in `apps/admin` with an org-scoped role): roster, lessons done, mock test
+      scores, readiness per student, weak topics for the class
+- [ ] Teachers confirm requirement items (exam passed, documents checked); confirmed items show a badge
+- [ ] Homework: assign lessons or a mock test with a due date
+- [ ] Verify: a teacher sees a student's mock score and readiness within a minute of a sync
+
+#### Before building stage 2
+
+- [ ] Interview 5–10 Japanese language schools / sending agencies in Mongolia: what they use, where students fail, would they pay, how much
+- [ ] Pitch a pilot to GTN Mongolia's language school: one class, one month
+- [ ] Get the requirement checklist for the Specified Skilled Worker route (Japanese level, skills test per field, documents, pre-departure training, Mongolian government steps) from GTN Mongolia's training team; cross-check with official pages
+- Requirement rules differ by field and change over time. They live in content files with a source and `checkedAt` date, never in code.
+
+### Later stages and platform
 
 **Learning**
 
-- [ ] N4 course and mock JLPT N4; grammar exercises (`WordBank`, `FillParticle`, `Translate`)
+- [ ] Rest of N5, then the N4 course; grammar exercises (`WordBank`, `FillParticle`, `Translate`)
 - [ ] Kanji track with tracing and stroke-order checking
 - [ ] Speaking practice (`speech_to_text`, ja-JP) and AI role-play for interviews and the JFT conversation section
 - [ ] Furigana toggle per item based on SRS mastery
@@ -769,8 +785,8 @@ apps/admin (Next.js)  ──HTTPS + admin JWT──▶  apps/backend/admin /v1/a
 
 ### Schools (B2B)
 
-Classes, teacher view and homework are in the MVP (Phase 7f). Attendance, reports and
-licensing are on the roadmap above.
+Classes, teacher view and homework are in stage 2 above. Attendance, reports and
+licensing are in the school tools list.
 
 ### Machine learning (post-MVP, `apps/ml`)
 
@@ -803,8 +819,7 @@ Skip until there are many users: custom recommendation engines, training own lan
 - One phase per branch, PR to `main`, CI green before merge.
 - Every exercise type gets a widget test with a fake controller.
 - Content changes never require Dart changes. If they do, the schema is wrong.
-- Keep the app usable with zero network until Phase 7, and after Phase 7 too.
-- Requirement rules live in content files with a source and `checkedAt` date, never in code.
+- Lessons and review work with zero network before Phase 6, and after it too.
 - Every API change starts in `packages/contract` (oRPC, with zod from `packages/schema`); regenerate the Dart client, never hand-edit it.
 - Backend layers: controller (oRPC contract) → service (business rules, never touches the DB) → repository (`*.repository.ts`, the only code that imports Drizzle). Enforced by oxlint.
 - Migrations are forward-only and reviewed; no `drizzle-kit push` against prod.
