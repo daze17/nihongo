@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ORPCError } from "@orpc/nest";
 import type { ContentManifestResponseBody } from "@repo/contract";
-import type { Kana } from "@repo/schema";
+import type { Kana, Lesson, Unit } from "@repo/schema";
 
 import { ContentRepository } from "./content.repository";
 
@@ -17,15 +17,39 @@ export class ContentService {
         message: "Content has not been published yet",
       });
     }
+    const [kana, units, lessons] = await Promise.all([
+      this.contentRepository.countKana(),
+      this.contentRepository.countUnits(),
+      this.contentRepository.countLessons(),
+    ]);
     return {
       version: row.version,
       publishedAt: row.publishedAt.toISOString(),
-      counts: { kana: await this.contentRepository.countKana() },
+      counts: { kana, units, lessons },
     };
   }
 
   async listKana(): Promise<Kana[]> {
     // Payloads are validated by the seed on write and by the contract on output.
     return (await this.contentRepository.listKanaPayloads()) as Kana[];
+  }
+
+  async listUnits(): Promise<Unit[]> {
+    return (await this.contentRepository.listUnitPayloads()) as Unit[];
+  }
+
+  /** The whole course, or one unit's lessons. An unknown unit has none. */
+  async listLessons(unitId?: string): Promise<Lesson[]> {
+    return (await this.contentRepository.listLessonPayloads(
+      unitId,
+    )) as Lesson[];
+  }
+
+  async lesson(id: string): Promise<Lesson> {
+    const payload = await this.contentRepository.findLessonPayload(id);
+    if (payload === undefined) {
+      throw new ORPCError("NOT_FOUND", { message: "No such lesson" });
+    }
+    return payload as Lesson;
   }
 }

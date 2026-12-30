@@ -21,6 +21,15 @@ export class ContentController {
       kana: implement(contract.content.kana).handler(() =>
         this.contentService.listKana(),
       ),
+      units: implement(contract.content.units).handler(() =>
+        this.contentService.listUnits(),
+      ),
+      lessons: implement(contract.content.lessons).handler(({ input }) =>
+        this.contentService.listLessons(input.unitId),
+      ),
+      lesson: implement(contract.content.lesson).handler(({ input }) =>
+        this.contentService.lesson(input.id),
+      ),
     };
   }
 }

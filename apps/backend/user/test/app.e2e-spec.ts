@@ -26,7 +26,10 @@ describe("API (e2e)", () => {
     const res = await request(app.getHttpServer())
       .get("/v1/content/manifest")
       .expect(200);
-    expect(res.body).toMatchObject({ version: 1, counts: { kana: 5 } });
+    expect(res.body).toMatchObject({
+      version: 3,
+      counts: { kana: 92, units: 10, lessons: 30 },
+    });
   });
 
   it("GET /v1/content/kana returns schema-shaped rows", async () => {
@@ -40,6 +43,73 @@ describe("API (e2e)", () => {
     });
   });
 
+  it("GET /v1/content/units returns the units in course order", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/v1/content/units")
+      .expect(200);
+    expect(res.body.map((u: { id: string }) => u.id)).toEqual([
+      "unit-hira-1",
+      "unit-hira-2",
+      "unit-hira-3",
+      "unit-hira-4",
+      "unit-hira-5",
+      "unit-kata-1",
+      "unit-kata-2",
+      "unit-kata-3",
+      "unit-kata-4",
+      "unit-kata-5",
+    ]);
+    expect(res.body[0].lessonIds).toEqual([
+      "lesson-hira-1-1",
+      "lesson-hira-1-2",
+      "lesson-hira-1-3",
+    ]);
+  });
+
+  it("GET /v1/content/lessons returns the course, or one unit", async () => {
+    const all = await request(app.getHttpServer())
+      .get("/v1/content/lessons")
+      .expect(200);
+    expect(all.body).toHaveLength(30);
+    expect(all.body[0].id).toBe("lesson-hira-1-1");
+    expect(all.body[14].id).toBe("lesson-hira-5-3");
+    expect(all.body[15].id).toBe("lesson-kata-1-1");
+    expect(all.body[29].id).toBe("lesson-kata-5-3");
+
+    const unit = await request(app.getHttpServer())
+      .get("/v1/content/lessons?unitId=unit-hira-2")
+      .expect(200);
+    expect(unit.body.map((l: { id: string }) => l.id)).toEqual([
+      "lesson-hira-2-1",
+      "lesson-hira-2-2",
+      "lesson-hira-2-3",
+    ]);
+
+    const none = await request(app.getHttpServer())
+      .get("/v1/content/lessons?unitId=unit-nope")
+      .expect(200);
+    expect(none.body).toEqual([]);
+  });
+
+  it("GET /v1/content/lessons/{id} returns one lesson, 404 when unknown", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/v1/content/lessons/lesson-hira-1-1")
+      .expect(200);
+    expect(res.body).toMatchObject({
+      unitId: "unit-hira-1",
+      newItemIds: ["hira-a", "hira-i", "hira-u", "hira-e", "hira-o"],
+    });
+    expect(res.body.exercises[0]).toMatchObject({
+      type: "choice",
+      itemId: "hira-a",
+    });
+
+    const missing = await request(app.getHttpServer())
+      .get("/v1/content/lessons/lesson-nope")
+      .expect(404);
+    expect(missing.body).toMatchObject({ detail: "No such lesson" });
+  });
+
   it("GET /openapi.json is generated from the oRPC contract", async () => {
     const res = await request(app.getHttpServer())
       .get("/openapi.json")
@@ -48,6 +118,9 @@ describe("API (e2e)", () => {
       expect.arrayContaining([
         "/v1/content/manifest",
         "/v1/content/kana",
+        "/v1/content/units",
+        "/v1/content/lessons",
+        "/v1/content/lessons/{id}",
         "/v1/me",
       ]),
     );

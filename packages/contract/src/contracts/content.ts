@@ -1,8 +1,12 @@
 import { oc } from "@orpc/contract";
-import { Kana } from "@repo/schema";
+import { Kana, Lesson, Unit } from "@repo/schema";
 import { z } from "zod";
 
-import { ContentManifestResponseBody } from "@/schemas/dtos/content";
+import {
+  ContentManifestResponseBody,
+  LessonParams,
+  ListLessonsQuery,
+} from "@/schemas/dtos/content";
 
 export const contentContract = {
   manifest: oc
@@ -13,7 +17,6 @@ export const contentContract = {
       tags: ["content"],
     })
     .output(ContentManifestResponseBody),
-
   kana: oc
     .route({
       method: "GET",
@@ -22,4 +25,33 @@ export const contentContract = {
       tags: ["content"],
     })
     .output(z.array(Kana)),
+  units: oc
+    .route({
+      method: "GET",
+      path: "/v1/content/units",
+      summary: "All units, in course order",
+      tags: ["content"],
+    })
+    .output(z.array(Unit)),
+
+  lessons: oc
+    .route({
+      method: "GET",
+      path: "/v1/content/lessons",
+      summary:
+        "Lessons with their exercises, in course order. The whole course, or one unit with `unitId`.",
+      tags: ["content"],
+    })
+    .input(ListLessonsQuery)
+    .output(z.array(Lesson)),
+
+  lesson: oc
+    .route({
+      method: "GET",
+      path: "/v1/content/lessons/{id}",
+      summary: "One lesson with its exercises. 404 if there is no such lesson.",
+      tags: ["content"],
+    })
+    .input(LessonParams)
+    .output(Lesson),
 };

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { contentManifest, count, eq, kana } from "@repo/db";
+import { contentManifest, count, eq, kana, lessons, units } from "@repo/db";
 
 import { databaseProviderToken } from "@/common/constants/provider_tokens.constants";
 import type {
@@ -41,5 +41,57 @@ export class ContentRepository {
       orderBy: kana.id,
     });
     return rows.map((row) => row.payload);
+  }
+
+  async countUnits(db: DbExecutor = this.db): Promise<number> {
+    const [row] = await db.select({ n: count() }).from(units);
+    return row?.n ?? 0;
+  }
+
+  async countLessons(db: DbExecutor = this.db): Promise<number> {
+    const [row] = await db.select({ n: count() }).from(lessons);
+    return row?.n ?? 0;
+  }
+
+  /** Units in course order. */
+  async listUnitPayloads(db: DbExecutor = this.db): Promise<unknown[]> {
+    const rows = await db.query.units.findMany({
+      columns: { payload: true },
+      orderBy: units.position,
+    });
+    return rows.map((row) => row.payload);
+  }
+
+  /** Lessons in the order of their unit; of one unit when `unitId` is given. */
+  async listLessonPayloads(
+    unitId?: string,
+    db: DbExecutor = this.db,
+  ): Promise<unknown[]> {
+    const rows = await db.query.lessons.findMany({
+      columns: { unitId: true, payload: true },
+      where: unitId === undefined ? undefined : eq(lessons.unitId, unitId),
+      orderBy: lessons.position,
+    });
+    if (unitId !== undefined) return rows.map((row) => row.payload);
+
+    // Course order: by the unit's position, then the lesson's own.
+    const unitRows = await db.query.units.findMany({
+      columns: { id: true },
+      orderBy: units.position,
+    });
+    return unitRows.flatMap((unit) =>
+      rows.filter((row) => row.unitId === unit.id).map((row) => row.payload),
+    );
+  }
+
+  async findLessonPayload(
+    id: string,
+    db: DbExecutor = this.db,
+  ): Promise<unknown | undefined> {
+    const row = await db.query.lessons.findFirst({
+      columns: { payload: true },
+      where: eq(lessons.id, id),
+    });
+    return row?.payload;
   }
 }

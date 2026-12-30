@@ -370,9 +370,9 @@ Goal: lesson content is generated JSON, not hand-written Dart.
   - `Kanji { id, char, meanings[], onyomi[], kunyomi[], strokes (KanjiVG paths), jlpt, grade }`
   - `Vocab { id, word, reading, meanings[], kanjiIds[], jlpt, audio }`
   - `Sentence { id, ja, reading, en, tokens[], vocabIds[], audio }`
-  - `Exercise` discriminated union (see Phase 4 list)
-  - `Lesson { id, unitId, title, order, exercises[], newItemIds[] }`
-  - `Unit { id, title, order, lessons[] }`
+  - `Exercise` discriminated union (see Phase 4 list) (done: `choice`, `trace`)
+  - `Lesson { id, unitId, title, position, exercises[], newItemIds[] }` (done)
+  - `Unit { id, title, position, lessonIds[] }` (done)
   - `Course { units[] }`
 - [ ] Export JSON Schema from zod (`zod-to-json-schema`) → used to generate Dart models
 - [ ] Tests: every fixture validates
@@ -566,6 +566,7 @@ later without an API change.
 - [x] `POST /v1/auth/register` creates the account, `POST /v1/auth/login` answers 404 for anyone who never registered
 - [x] Email verification with the API's own 6-digit code (`/v1/auth/email/verify`, `/v1/auth/email/resend`), sent through a BullMQ queue; see [decision 0011](docs/decisions/0011-own-email-verification.md)
 - [x] Flutter: sign-in screen and code screen; the router holds an unverified user on the code screen
+- [x] Course content endpoints: `GET /v1/content/units`, `GET /v1/content/lessons` (whole course or `?unitId=`), `GET /v1/content/lessons/{id}`; the seed fills them with the hiragana and katakana course (92 kana, 10 units, 30 lessons)
 - [x] Registration creates the `user_stats` row with the account; `/v1/me`, register, login and verify return `stats` (XP, streak, hearts, gems)
 - [x] Flutter: `auth0_flutter` with Google, Facebook, Apple (iOS only) and email buttons on Profile; credentials stored and refreshed by its credentials manager; guest mode when not configured
 - [ ] Create the Auth0 tenant, API, native app and social connections (README, "Auth0 setup")

@@ -10,7 +10,10 @@ describe("generateOpenApi", () => {
       "/v1/auth/login",
       "/v1/auth/register",
       "/v1/content/kana",
+      "/v1/content/lessons",
+      "/v1/content/lessons/{id}",
       "/v1/content/manifest",
+      "/v1/content/units",
       "/v1/me",
     ]);
     expect(doc.paths?.["/v1/content/manifest"]?.get).toBeDefined();
