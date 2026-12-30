@@ -566,6 +566,7 @@ later without an API change.
 - [x] `POST /v1/auth/register` creates the account, `POST /v1/auth/login` answers 404 for anyone who never registered
 - [x] Email verification with the API's own 6-digit code (`/v1/auth/email/verify`, `/v1/auth/email/resend`), sent through a BullMQ queue; see [decision 0011](docs/decisions/0011-own-email-verification.md)
 - [x] Flutter: sign-in screen and code screen; the router holds an unverified user on the code screen
+- [x] Registration creates the `user_stats` row with the account; `/v1/me`, register, login and verify return `stats` (XP, streak, hearts, gems)
 - [x] Flutter: `auth0_flutter` with Google, Facebook, Apple (iOS only) and email buttons on Profile; credentials stored and refreshed by its credentials manager; guest mode when not configured
 - [ ] Create the Auth0 tenant, API, native app and social connections (README, "Auth0 setup")
 - [ ] (post-MVP, optional) Production social apps: Google OAuth client, Meta app + app review, Apple Services ID + key

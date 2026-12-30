@@ -107,7 +107,8 @@ export class UserService {
     return row;
   }
 
-  private present(row: User): ProfileResponseBody {
+  private async present(row: User): Promise<ProfileResponseBody> {
+    const stats = await this.userRepository.statsFor(row.id);
     return {
       id: row.id,
       email: row.email,
@@ -115,6 +116,13 @@ export class UserService {
       name: row.name,
       pictureUrl: row.pictureUrl,
       createdAt: row.createdAt.toISOString(),
+      stats: {
+        totalXp: stats.totalXp,
+        currentStreak: stats.currentStreak,
+        longestStreak: stats.longestStreak,
+        hearts: stats.hearts,
+        gems: stats.gems,
+      },
     };
   }
 }

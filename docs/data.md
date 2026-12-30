@@ -50,7 +50,7 @@ Read-only to clients and filled by the content pipeline. Each row stores the ful
 
 Enforced by Postgres:
 
-- `users` to `user_stats`: one to zero or one.
+- `users` to `user_stats`: one to one. The row is created with the account at registration. `timezone` stays `UTC` until sync sets it.
 - `users` to `lesson_progress`, `item_reviews`, `achievements_unlocked` and `sync_log`: one to many.
 
 Logical only, with no foreign key:

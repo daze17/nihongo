@@ -1,5 +1,5 @@
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { createDb, eq, users } from "@repo/db";
+import { createDb, eq, users, userStats } from "@repo/db";
 import { Redis } from "ioredis";
 import request from "supertest";
 
@@ -60,7 +60,18 @@ describe("Auth (e2e)", () => {
   };
 
   const rowsFor = (sub: string) =>
-    db.db.select().from(users).where(eq(users.auth0Sub, sub));
+    db.db.query.users.findMany({ where: eq(users.auth0Sub, sub) });
+
+  const statsRowsFor = (userId: string) =>
+    db.db.query.userStats.findMany({ where: eq(userStats.userId, userId) });
+
+  const newStats = {
+    totalXp: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    hearts: 5,
+    gems: 0,
+  };
 
   it("a valid Auth0 user who never registered cannot log in", async () => {
     const token = await auth0.token("auth0|stranger", {
@@ -85,7 +96,9 @@ describe("Auth (e2e)", () => {
       emailVerified: true,
       name: "Бат",
       pictureUrl: null,
+      stats: newStats,
     });
+    expect(await statsRowsFor(created.body.id)).toHaveLength(1);
 
     // Registering again changes nothing and returns the same account.
     const again = await call("post", "/v1/auth/register", first).expect(200);
@@ -105,7 +118,21 @@ describe("Auth (e2e)", () => {
     const me = await call("get", "/v1/me", second).expect(200);
     expect(me.body).toEqual(loggedIn.body);
 
+    expect(me.body.stats).toEqual(newStats);
+
     expect(await rowsFor("google-oauth2|42")).toHaveLength(1);
+    expect(await statsRowsFor(created.body.id)).toHaveLength(1);
+  });
+
+  it("stats are deleted with the account", async () => {
+    const token = await auth0.token("google-oauth2|44", {
+      profile: { email: "gone@example.mn", email_verified: true },
+    });
+    const created = await call("post", "/v1/auth/register", token).expect(200);
+    await db.db.delete(users).where(eq(users.id, created.body.id));
+
+    expect(await statsRowsFor(created.body.id)).toHaveLength(0);
+    expect(await rowsFor("google-oauth2|44")).toHaveLength(0);
     expect(mailbox.to("bat@example.mn")).toHaveLength(0);
   });
 

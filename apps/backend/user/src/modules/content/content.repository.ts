@@ -23,26 +23,23 @@ export class ContentRepository {
   async findManifest(
     db: DbExecutor = this.db,
   ): Promise<ManifestRow | undefined> {
-    const [row] = await db
-      .select({
-        version: contentManifest.version,
-        publishedAt: contentManifest.publishedAt,
-      })
-      .from(contentManifest)
-      .where(eq(contentManifest.id, 1));
-    return row;
+    return db.query.contentManifest.findFirst({
+      columns: { version: true, publishedAt: true },
+      where: eq(contentManifest.id, 1),
+    });
   }
 
+  /** A count is an aggregate, which the query API cannot express. */
   async countKana(db: DbExecutor = this.db): Promise<number> {
     const [row] = await db.select({ n: count() }).from(kana);
     return row?.n ?? 0;
   }
 
   async listKanaPayloads(db: DbExecutor = this.db): Promise<unknown[]> {
-    const rows = await db
-      .select({ payload: kana.payload })
-      .from(kana)
-      .orderBy(kana.id);
+    const rows = await db.query.kana.findMany({
+      columns: { payload: true },
+      orderBy: kana.id,
+    });
     return rows.map((row) => row.payload);
   }
 }

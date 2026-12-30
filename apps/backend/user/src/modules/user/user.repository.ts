@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { eq, type User, users } from "@repo/db";
+import { eq, type User, users, userStats } from "@repo/db";
 
 import { databaseProviderToken } from "@/common/constants/provider_tokens.constants";
 import type {
@@ -15,7 +15,9 @@ export interface AuthProfile {
   pictureUrl: string | null;
 }
 
-/** The only place the users table is queried. */
+export type UserStats = typeof userStats.$inferSelect;
+
+/** The only place the users and user_stats tables are queried. */
 @Injectable()
 export class UserRepository {
   constructor(@Inject(databaseProviderToken) private readonly db: Database) {}
@@ -24,24 +26,38 @@ export class UserRepository {
     auth0Sub: string,
     db: DbExecutor = this.db,
   ): Promise<User | null> {
-    const [row] = await db
-      .select()
-      .from(users)
-      .where(eq(users.auth0Sub, auth0Sub));
+    const row = await db.query.users.findFirst({
+      where: eq(users.auth0Sub, auth0Sub),
+    });
     return row ?? null;
   }
 
   /**
-   * Inserts the user. A second call for the same Auth0 user changes nothing
-   * and returns the row that is already there.
+   * Inserts the user and their stats row together. A second call for the same
+   * Auth0 user changes nothing and returns the row that is already there.
    */
   async create(profile: AuthProfile, db: DbExecutor = this.db): Promise<User> {
-    await db
-      .insert(users)
-      .values(profile)
-      .onConflictDoNothing({ target: users.auth0Sub });
-    const row = await this.findByAuth0Sub(profile.auth0Sub, db);
-    if (!row) throw new Error("user missing right after insert");
+    return db.transaction(async (tx) => {
+      await tx
+        .insert(users)
+        .values(profile)
+        .onConflictDoNothing({ target: users.auth0Sub });
+      const row = await this.findByAuth0Sub(profile.auth0Sub, tx);
+      if (!row) throw new Error("user missing right after insert");
+      await tx
+        .insert(userStats)
+        .values({ userId: row.id })
+        .onConflictDoNothing();
+      return row;
+    });
+  }
+
+  /** The user's stats row, created with the account. */
+  async statsFor(userId: string, db: DbExecutor = this.db): Promise<UserStats> {
+    const row = await db.query.userStats.findFirst({
+      where: eq(userStats.userId, userId),
+    });
+    if (!row) throw new Error("user stats missing");
     return row;
   }
 
