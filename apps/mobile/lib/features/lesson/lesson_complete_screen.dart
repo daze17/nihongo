@@ -89,7 +89,7 @@ class LessonCompleteScreen extends StatelessWidget {
                         ),
                         child: _BigStamp(
                           glyph: r.glyph.isEmpty ? '済' : r.glyph,
-                          label: sampleToday.unit,
+                          label: r.label ?? sampleToday.unit,
                         ),
                       ),
                       const SizedBox(height: 22),

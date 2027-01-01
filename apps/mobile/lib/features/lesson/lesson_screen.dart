@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nihongo/app/router.dart';
+import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/sample_data.dart';
 import 'package:nihongo/core/widgets.dart';
+import 'package:nihongo/features/content/course_provider.dart';
 import 'package:nihongo/features/lesson/choice_exercise_view.dart';
+import 'package:nihongo/features/lesson/intro_exercise_view.dart';
 import 'package:nihongo/features/lesson/lesson_controller.dart';
 import 'package:nihongo/features/lesson/trace_exercise_view.dart';
 
@@ -15,13 +18,20 @@ class LessonScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The lesson's exercises come from the course, so wait for it.
+    if (ref.watch(courseProvider).isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     final provider = lessonControllerProvider(lessonId);
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
+    final l10n = context.l10n;
+    final lang = Localizations.localeOf(context).languageCode;
 
     void onDone({required bool correct}) {
       controller.answer(correct: correct);
       if (ref.read(provider).isFinished) {
+        ref.read(completedLessonsProvider.notifier).add(lessonId);
         context.pushReplacement(
           Routes.lessonComplete(lessonId),
           extra: controller.result(),
@@ -47,9 +57,27 @@ class LessonScreen extends ConsumerWidget {
               child: state.isFinished
                   ? const SizedBox.shrink()
                   : switch (state.current) {
-                      final ChoiceExercise e => ChoiceExerciseView(
+                      final IntroExercise e => IntroExerciseView(
                         key: ValueKey(state.index),
                         exercise: e,
+                        onDone: controller.advance,
+                      ),
+                      final ChoiceExercise e => ChoiceExerciseView(
+                        key: ValueKey(state.index),
+                        glyph: e.kana.char,
+                        answer: e.kana.romaji,
+                        options: e.options,
+                        question: l10n.choiceQuestion,
+                        combo: state.combo,
+                        onDone: onDone,
+                      ),
+                      final WordExercise e => ChoiceExerciseView(
+                        key: ValueKey(state.index),
+                        glyph: e.word.kana,
+                        answer: e.word.romaji,
+                        options: e.options,
+                        question: l10n.wordQuestion,
+                        meaning: e.word.meaning.of(lang),
                         combo: state.combo,
                         onDone: onDone,
                       ),

@@ -1,24 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nihongo/app/router.dart';
 import 'package:nihongo/app/theme.dart';
 import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/sample_data.dart';
 import 'package:nihongo/core/widgets.dart';
+import 'package:nihongo/features/content/course.dart';
+import 'package:nihongo/features/content/course_provider.dart';
 
 /// The course drawn as a metro line. Units are stations; the last stop is the
 /// Japanese level the visa asks for.
-class LearnScreen extends StatelessWidget {
+class LearnScreen extends ConsumerWidget {
   const new({super.key});
 
   static const _dot = 54.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    const line = sampleLine;
+    final courseState = ref.watch(courseProvider);
+    if (courseState.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final course = courseState.value;
+    final completed = ref.watch(completedLessonsProvider);
+    // No backend: the bundled sample line, which opens the sample lesson.
+    final stops = course == null || course.units.isEmpty
+        ? [
+            for (final s in sampleLine)
+              (
+                station: s,
+                lessonId: s.state == StationState.now ? sampleToday.id : null,
+              ),
+          ]
+        : _stops(course, completed);
+    final line = [for (final stop in stops) stop.station];
+    final progress = course == null || course.lessonCount == 0
+        ? courseProgress
+        : completed.where((id) => course.lesson(id) != null).length /
+              course.lessonCount;
     final now = line.indexWhere((s) => s.state == StationState.now);
-    final reached = now / (line.length - 1);
+    final reached = line.length < 2
+        ? 1.0
+        : (now < 0 ? line.length - 1 : now) / (line.length - 1);
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -27,7 +52,7 @@ class LearnScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(l10n.lineTitle, style: context.heading(22))),
-              Pill('${(courseProgress * 100).round()}%', tone: PillTone.mint),
+              Pill('${(progress * 100).round()}%', tone: PillTone.mint),
             ],
           ),
           const SizedBox(height: 4),
@@ -66,12 +91,12 @@ class LearnScreen extends StatelessWidget {
               ),
               Column(
                 children: [
-                  for (final station in line)
+                  for (final stop in stops)
                     _StationRow(
-                      station: station,
-                      onTap: station.state == StationState.now
-                          ? () => context.push(Routes.lesson(sampleToday.id))
-                          : null,
+                      station: stop.station,
+                      onTap: stop.lessonId == null
+                          ? null
+                          : () => context.push(Routes.lesson(stop.lessonId!)),
                     ),
                 ],
               ),
@@ -81,6 +106,43 @@ class LearnScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One station per unit. Units before the first unfinished one are done, that
+/// one is the current stop and opens its next lesson, the rest are locked.
+List<({Station station, String? lessonId})> _stops(
+  Course course,
+  Set<String> completed,
+) {
+  final current = course.next(completed)?.unitId;
+  var passed = current != null;
+  return [
+    for (final unit in course.units)
+      () {
+        final isNow = unit.id == current;
+        if (isNow) passed = false;
+        final items = unit.newItems;
+        final subtitle = items.map((k) => k.char).join(' ');
+        final done = unit.lessons.where((l) => completed.contains(l.id)).length;
+        return (
+          station: Station(
+            glyph: items.isEmpty ? '' : items.first.char,
+            title: unit.title,
+            subtitle: Localized(subtitle, subtitle),
+            state: isNow
+                ? StationState.now
+                : passed || current == null
+                ? StationState.done
+                : StationState.locked,
+            lessonsDone: isNow ? done : 0,
+            lessonsTotal: isNow ? unit.lessons.length : 0,
+          ),
+          lessonId: isNow
+              ? unit.lessons.firstWhere((l) => !completed.contains(l.id)).id
+              : null,
+        );
+      }(),
+  ];
 }
 
 class _StationRow extends StatelessWidget {

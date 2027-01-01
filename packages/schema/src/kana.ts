@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { LocalizedText } from "./text";
+
 export const KanaScript = z.enum(["hiragana", "katakana"]);
 export type KanaScript = z.infer<typeof KanaScript>;
 
@@ -11,6 +13,8 @@ export const Kana = z.object({
   script: KanaScript,
   /** Gojūon row the character belongs to, e.g. "a", "ka", "sa". */
   row: z.string().min(1),
+  /** A line that ties the shape to the sound, shown when the item is new. */
+  mnemonic: LocalizedText.optional(),
   /** Storage key of the audio clip, filled in by the audio pipeline. */
   audio: z.string().optional(),
 });

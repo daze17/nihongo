@@ -167,6 +167,9 @@ class AppLocalizationsMn extends AppLocalizations {
   String get choiceQuestion => 'Энэ үсгийг юу гэж уншдаг вэ?';
 
   @override
+  String get wordQuestion => 'Энэ үгийг юу гэж уншдаг вэ?';
+
+  @override
   String get playSound => 'Дуудлагыг сонсох';
 
   @override

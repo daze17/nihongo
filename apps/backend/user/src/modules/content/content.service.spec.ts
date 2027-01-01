@@ -10,6 +10,7 @@ const fakeRepository = (overrides: Partial<ContentRepository> = {}) =>
       publishedAt: new Date("2026-10-24T00:00:00Z"),
     }),
     countKana: async () => 46,
+    countWords: async () => 118,
     countUnits: async () => 5,
     countLessons: async () => 15,
     listKanaPayloads: async () => [],
@@ -22,7 +23,7 @@ describe("ContentService", () => {
     await expect(service.manifest()).resolves.toEqual({
       version: 2,
       publishedAt: "2026-10-24T00:00:00.000Z",
-      counts: { kana: 46, units: 5, lessons: 15 },
+      counts: { kana: 46, words: 118, units: 5, lessons: 15 },
     });
   });
 

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ORPCError } from "@orpc/nest";
 import type { ContentManifestResponseBody } from "@repo/contract";
-import type { Kana, Lesson, Unit } from "@repo/schema";
+import type { Kana, Lesson, Unit, Word } from "@repo/schema";
 
 import { ContentRepository } from "./content.repository";
 
@@ -17,21 +17,26 @@ export class ContentService {
         message: "Content has not been published yet",
       });
     }
-    const [kana, units, lessons] = await Promise.all([
+    const [kana, words, units, lessons] = await Promise.all([
       this.contentRepository.countKana(),
+      this.contentRepository.countWords(),
       this.contentRepository.countUnits(),
       this.contentRepository.countLessons(),
     ]);
     return {
       version: row.version,
       publishedAt: row.publishedAt.toISOString(),
-      counts: { kana, units, lessons },
+      counts: { kana, words, units, lessons },
     };
   }
 
   async listKana(): Promise<Kana[]> {
     // Payloads are validated by the seed on write and by the contract on output.
     return (await this.contentRepository.listKanaPayloads()) as Kana[];
+  }
+
+  async listWords(): Promise<Word[]> {
+    return (await this.contentRepository.listWordPayloads()) as Word[];
   }
 
   async listUnits(): Promise<Unit[]> {

@@ -21,6 +21,9 @@ export class ContentController {
       kana: implement(contract.content.kana).handler(() =>
         this.contentService.listKana(),
       ),
+      words: implement(contract.content.words).handler(() =>
+        this.contentService.listWords(),
+      ),
       units: implement(contract.content.units).handler(() =>
         this.contentService.listUnits(),
       ),

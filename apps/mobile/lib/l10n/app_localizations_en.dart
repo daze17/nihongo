@@ -167,6 +167,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choiceQuestion => 'How is this character read?';
 
   @override
+  String get wordQuestion => 'How is this word read?';
+
+  @override
   String get playSound => 'Play sound';
 
   @override

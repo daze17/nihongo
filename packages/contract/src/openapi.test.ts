@@ -14,6 +14,7 @@ describe("generateOpenApi", () => {
       "/v1/content/lessons/{id}",
       "/v1/content/manifest",
       "/v1/content/units",
+      "/v1/content/words",
       "/v1/me",
     ]);
     expect(doc.paths?.["/v1/content/manifest"]?.get).toBeDefined();

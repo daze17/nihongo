@@ -9,6 +9,8 @@ import 'package:nihongo/core/l10n.dart';
 import 'package:nihongo/core/sample_data.dart';
 import 'package:nihongo/core/widgets.dart';
 import 'package:nihongo/features/auth/auth_controller.dart';
+import 'package:nihongo/features/content/course_provider.dart';
+import 'package:nihongo/features/lesson/lesson_controller.dart';
 
 class HomeScreen extends ConsumerWidget {
   const new({super.key});
@@ -18,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final name = ref.watch(authProvider).value?.name ?? l10n.learnerName;
     const stats = sampleStats;
+    final today = _today(ref);
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -60,8 +63,8 @@ class HomeScreen extends ConsumerWidget {
           _Week(week: stats.week),
           const SizedBox(height: 16),
           _TodayCard(
-            lesson: sampleToday,
-            onTap: () => context.push(Routes.lesson(sampleToday.id)),
+            lesson: today,
+            onTap: () => context.push(Routes.lesson(today.id)),
           ),
           const SizedBox(height: 12),
           _ChestCard(onTap: () => context.push(Routes.review)),
@@ -69,6 +72,23 @@ class HomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The next unfinished lesson of the course; the bundled sample when there is
+/// no course. A finished course offers its last lesson again.
+TodayLesson _today(WidgetRef ref) {
+  final course = ref.watch(courseProvider).value;
+  final completed = ref.watch(completedLessonsProvider);
+  if (course == null || course.units.isEmpty) return sampleToday;
+  final lesson = course.next(completed) ?? course.units.last.lessons.last;
+  return TodayLesson(
+    id: lesson.id,
+    glyph: lesson.glyph,
+    title: lesson.title,
+    unit: lessonLabel(lesson.id),
+    minutes: (lesson.exercises.length / 3).ceil().clamp(1, 15),
+    xp: lesson.exercises.length * xpPerCorrect,
+  );
 }
 
 class _FlightCard extends StatelessWidget {

@@ -368,6 +368,12 @@ abstract class AppLocalizations {
   /// **'Энэ үсгийг юу гэж уншдаг вэ?'**
   String get choiceQuestion;
 
+  /// No description provided for @wordQuestion.
+  ///
+  /// In mn, this message translates to:
+  /// **'Энэ үгийг юу гэж уншдаг вэ?'**
+  String get wordQuestion;
+
   /// No description provided for @playSound.
   ///
   /// In mn, this message translates to:

@@ -27,8 +27,8 @@ describe("API (e2e)", () => {
       .get("/v1/content/manifest")
       .expect(200);
     expect(res.body).toMatchObject({
-      version: 3,
-      counts: { kana: 92, units: 10, lessons: 30 },
+      version: 4,
+      counts: { kana: 92, words: 118, units: 10, lessons: 30 },
     });
   });
 
@@ -41,6 +41,25 @@ describe("API (e2e)", () => {
       char: "あ",
       script: "hiragana",
     });
+  });
+
+  it("GET /v1/content/words returns words, and kana carry mnemonics", async () => {
+    const words = await request(app.getHttpServer())
+      .get("/v1/content/words")
+      .expect(200);
+    expect(words.body).toHaveLength(118);
+    expect(words.body).toContainEqual({
+      id: "word-hira-neko",
+      kana: "ねこ",
+      romaji: "neko",
+      meaning: { mn: "муур", en: "cat" },
+      itemIds: ["hira-ne", "hira-ko"],
+    });
+
+    const kana = await request(app.getHttpServer())
+      .get("/v1/content/kana")
+      .expect(200);
+    expect(kana.body[0].mnemonic.mn.length).toBeGreaterThan(5);
   });
 
   it("GET /v1/content/units returns the units in course order", async () => {
@@ -99,9 +118,14 @@ describe("API (e2e)", () => {
       unitId: "unit-hira-1",
       newItemIds: ["hira-a", "hira-i", "hira-u", "hira-e", "hira-o"],
     });
-    expect(res.body.exercises[0]).toMatchObject({
-      type: "choice",
-      itemId: "hira-a",
+    expect(res.body.exercises.slice(0, 3)).toMatchObject([
+      { type: "intro", itemId: "hira-a" },
+      { type: "choice", itemId: "hira-a" },
+      { type: "trace", itemId: "hira-a" },
+    ]);
+    expect(res.body.exercises.at(-1)).toMatchObject({
+      type: "word",
+      wordId: "word-hira-ue",
     });
 
     const missing = await request(app.getHttpServer())
@@ -119,6 +143,7 @@ describe("API (e2e)", () => {
         "/v1/content/manifest",
         "/v1/content/kana",
         "/v1/content/units",
+        "/v1/content/words",
         "/v1/content/lessons",
         "/v1/content/lessons/{id}",
         "/v1/me",

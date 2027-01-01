@@ -1,38 +1,57 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nihongo/app/theme.dart';
 import 'package:nihongo/core/l10n.dart';
-import 'package:nihongo/core/sample_data.dart';
+import 'package:nihongo/core/speaker.dart';
 import 'package:nihongo/core/widgets.dart';
 import 'package:nihongo/features/lesson/lesson_controller.dart';
 
-/// Daru asks "how is this read?" and the student picks one of four romaji.
-class ChoiceExerciseView extends StatefulWidget {
+/// Daru asks "how is this read?" and the student picks one of the romaji.
+/// Used for a single character and for a whole word.
+class ChoiceExerciseView extends ConsumerStatefulWidget {
   const new({
-    required this.exercise,
+    required this.glyph,
+    required this.answer,
+    required this.options,
+    required this.question,
     required this.combo,
     required this.onDone,
+    this.meaning,
     super.key,
   });
 
-  final ChoiceExercise exercise;
+  /// The Japanese text being read: one character or a word.
+  final String glyph;
+
+  /// The right option.
+  final String answer;
+  final List<String> options;
+  final String question;
+
+  /// What the word means, shown once the answer is checked.
+  final String? meaning;
 
   /// Right answers in a row before this one.
   final int combo;
   final void Function({required bool correct}) onDone;
 
   @override
-  State<ChoiceExerciseView> createState() => _ChoiceExerciseViewState();
+  ConsumerState<ChoiceExerciseView> createState() => _ChoiceExerciseViewState();
 }
 
-class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
+class _ChoiceExerciseViewState extends ConsumerState<ChoiceExerciseView> {
   String? _picked;
   bool _checked = false;
 
-  bool get _isCorrect => _picked == widget.exercise.kana.romaji;
+  bool get _isCorrect => _picked == widget.answer;
+
+  void _speak() => ref.read(speakerProvider).speak(widget.glyph).ignore();
 
   void _check() {
     setState(() => _checked = true);
+    // Right or wrong, hear how it is really said.
+    _speak();
     if (_isCorrect) {
       HapticFeedback.lightImpact().ignore();
     } else {
@@ -43,7 +62,7 @@ class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final kana = widget.exercise.kana;
+    final canSpeak = ref.watch(canSpeakProvider).value ?? false;
     final combo = _checked && _isCorrect ? widget.combo + 1 : widget.combo;
     return Column(
       children: [
@@ -100,22 +119,21 @@ class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
                 children: [
                   const Daruma(size: 64, bob: true),
                   const SizedBox(width: 12),
-                  Expanded(child: _Bubble(kana: kana)),
+                  Expanded(
+                    child: _Bubble(
+                      glyph: widget.glyph,
+                      question: widget.question,
+                      onSpeak: canSpeak ? _speak : null,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 28),
-              for (
-                var row = 0;
-                row < widget.exercise.options.length;
-                row += 2
-              ) ...[
+              for (var row = 0; row < widget.options.length; row += 2) ...[
                 Row(
                   children: [
                     for (final (i, option)
-                        in widget.exercise.options
-                            .skip(row)
-                            .take(2)
-                            .indexed) ...[
+                        in widget.options.skip(row).take(2).indexed) ...[
                       if (i > 0) const SizedBox(width: 12),
                       Expanded(
                         child: _OptionButton(
@@ -158,7 +176,9 @@ class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
                 )
               : _Verdict(
                   correct: _isCorrect,
-                  kana: kana,
+                  glyph: widget.glyph,
+                  answer: widget.answer,
+                  meaning: widget.meaning,
                   onContinue: () => widget.onDone(correct: _isCorrect),
                 ),
         ),
@@ -167,7 +187,7 @@ class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
   }
 
   _OptionLook _lookFor(String option) {
-    final answer = widget.exercise.kana.romaji;
+    final answer = widget.answer;
     if (_checked && option == answer) return _OptionLook.correct;
     if (_checked && option == _picked) return _OptionLook.wrong;
     if (option == _picked) return _OptionLook.picked;
@@ -177,9 +197,17 @@ class _ChoiceExerciseViewState extends State<ChoiceExerciseView> {
 
 /// Daru's speech bubble holding the question and the character.
 class _Bubble extends StatelessWidget {
-  const new({required this.kana});
+  const new({
+    required this.glyph,
+    required this.question,
+    required this.onSpeak,
+  });
 
-  final Kana kana;
+  final String glyph;
+  final String question;
+
+  /// Null when the phone has no Japanese voice; the button is then left out.
+  final VoidCallback? onSpeak;
 
   @override
   Widget build(BuildContext context) {
@@ -205,25 +233,30 @@ class _Bubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                l10n.choiceQuestion,
-                style: context.body(13, color: AppColors.ink2),
-              ),
+              Text(question, style: context.body(13, color: AppColors.ink2)),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Text(kana.char, style: context.japanese(64)),
-                  const Spacer(),
-                  IconButton.filled(
-                    // Audio arrives with the content pipeline (Phase 3).
-                    onPressed: () {},
-                    tooltip: l10n.playSound,
-                    style: IconButton.styleFrom(
-                      backgroundColor: AppColors.sky,
-                      foregroundColor: AppColors.white,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        glyph,
+                        style: context.japanese(glyph.length > 1 ? 44 : 64),
+                      ),
                     ),
-                    icon: const Icon(Icons.volume_up_rounded),
                   ),
+                  if (onSpeak != null)
+                    IconButton.filled(
+                      onPressed: onSpeak,
+                      tooltip: l10n.playSound,
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.sky,
+                        foregroundColor: AppColors.white,
+                      ),
+                      icon: const Icon(Icons.volume_up_rounded),
+                    ),
                 ],
               ),
             ],
@@ -293,12 +326,16 @@ class _OptionButton extends StatelessWidget {
 class _Verdict extends StatelessWidget {
   const new({
     required this.correct,
-    required this.kana,
+    required this.glyph,
+    required this.answer,
+    required this.meaning,
     required this.onContinue,
   });
 
   final bool correct;
-  final Kana kana;
+  final String glyph;
+  final String answer;
+  final String? meaning;
   final VoidCallback onContinue;
 
   @override
@@ -342,8 +379,8 @@ class _Verdict extends StatelessWidget {
                       if (correct) const SizedBox(height: 4),
                       Text(
                         correct
-                            ? l10n.correctTitle(kana.char, kana.romaji)
-                            : l10n.wrongTitle(kana.romaji),
+                            ? l10n.correctTitle(glyph, answer)
+                            : l10n.wrongTitle(answer),
                         style: context.body(
                           16,
                           weight: FontWeight.w900,
@@ -356,6 +393,13 @@ class _Verdict extends StatelessWidget {
               ],
             ),
           ),
+          if (meaning != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '$glyph · $meaning',
+              style: context.body(15, weight: FontWeight.w800, color: fg),
+            ),
+          ],
           if (!correct) ...[
             const SizedBox(height: 6),
             Text(

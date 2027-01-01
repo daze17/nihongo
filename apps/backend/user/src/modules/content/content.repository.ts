@@ -1,5 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { contentManifest, count, eq, kana, lessons, units } from "@repo/db";
+import {
+  contentManifest,
+  count,
+  eq,
+  kana,
+  lessons,
+  units,
+  vocab,
+} from "@repo/db";
 
 import { databaseProviderToken } from "@/common/constants/provider_tokens.constants";
 import type {
@@ -39,6 +47,19 @@ export class ContentRepository {
     const rows = await db.query.kana.findMany({
       columns: { payload: true },
       orderBy: kana.id,
+    });
+    return rows.map((row) => row.payload);
+  }
+
+  async countWords(db: DbExecutor = this.db): Promise<number> {
+    const [row] = await db.select({ n: count() }).from(vocab);
+    return row?.n ?? 0;
+  }
+
+  async listWordPayloads(db: DbExecutor = this.db): Promise<unknown[]> {
+    const rows = await db.query.vocab.findMany({
+      columns: { payload: true },
+      orderBy: vocab.id,
     });
     return rows.map((row) => row.payload);
   }

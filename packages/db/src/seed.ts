@@ -1,10 +1,10 @@
-import { course, kana as kanaItems } from "@repo/content";
+import { course, kana as kanaItems, words } from "@repo/content";
 import { sql } from "drizzle-orm";
 import { createDb } from "./client";
-import { contentManifest, kana, lessons, units } from "./schema/index";
+import { contentManifest, kana, lessons, units, vocab } from "./schema/index";
 
 /** Bump whenever the seeded content changes, so apps download it again. */
-const CONTENT_VERSION = 3;
+const CONTENT_VERSION = 4;
 
 /** Upserts bundled content. Idempotent: safe to run on every deploy. */
 export async function seed(databaseUrl: string) {
@@ -19,6 +19,13 @@ export async function seed(databaseUrl: string) {
             target: kana.id,
             set: { payload: k, script: k.script },
           });
+      }
+      for (const w of words) {
+        // Every course word so far is N5.
+        await tx
+          .insert(vocab)
+          .values({ id: w.id, jlpt: 5, payload: w })
+          .onConflictDoUpdate({ target: vocab.id, set: { payload: w } });
       }
       for (const u of course.units) {
         await tx
@@ -46,6 +53,7 @@ export async function seed(databaseUrl: string) {
     });
     return {
       kana: kanaItems.length,
+      words: words.length,
       units: course.units.length,
       lessons: course.lessons.length,
     };

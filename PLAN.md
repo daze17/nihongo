@@ -453,7 +453,8 @@ stateDiagram-v2
 - [ ] `ListenAndSelect` – play audio, pick the kana
 - [ ] `ListenAndType` – play audio, type romaji (custom on-screen keyboard, no IME)
 - [ ] `TraceStroke` – draw the character over a KanjiVG guide; score by stroke count + per-stroke direction similarity
-- [ ] `NewItemIntro` – non-graded card introducing a new kana with audio + mnemonic
+- [x] `NewItemIntro` – non-graded card introducing a new kana with audio + mnemonic (text mnemonic; pictures later)
+- [x] Read-a-word exercise: a word written in kana already taught, pick its romaji; choice exercises offer look-alike characters as wrong answers
 - [ ] Exercise picker: lesson JSON decides types; widget factory maps `type` → widget
 
 ### Home / path
@@ -566,7 +567,7 @@ later without an API change.
 - [x] `POST /v1/auth/register` creates the account, `POST /v1/auth/login` answers 404 for anyone who never registered
 - [x] Email verification with the API's own 6-digit code (`/v1/auth/email/verify`, `/v1/auth/email/resend`), sent through a BullMQ queue; see [decision 0011](docs/decisions/0011-own-email-verification.md)
 - [x] Flutter: sign-in screen and code screen; the router holds an unverified user on the code screen
-- [x] Course content endpoints: `GET /v1/content/units`, `GET /v1/content/lessons` (whole course or `?unitId=`), `GET /v1/content/lessons/{id}`; the seed fills them with the hiragana and katakana course (92 kana, 10 units, 30 lessons)
+- [x] Course content endpoints: `GET /v1/content/units`, `GET /v1/content/lessons` (whole course or `?unitId=`), `GET /v1/content/lessons/{id}`; the seed fills them with the hiragana and katakana course (92 kana, 10 units, 30 lessons); `GET /v1/content/words` serves the 118 practice words
 - [x] Registration creates the `user_stats` row with the account; `/v1/me`, register, login and verify return `stats` (XP, streak, hearts, gems)
 - [x] Flutter: `auth0_flutter` with Google, Facebook, Apple (iOS only) and email buttons on Profile; credentials stored and refreshed by its credentials manager; guest mode when not configured
 - [ ] Create the Auth0 tenant, API, native app and social connections (README, "Auth0 setup")
@@ -609,6 +610,7 @@ later without an API change.
 ## 9. Phase 7 – Audio
 
 - [ ] Script `packages/content/gen-audio.ts`: for every kana/vocab/sentence without audio, call Azure TTS (ja-JP-NanamiNeural), save mp3, upload to R2 via `StorageService` logic (shared S3 helper in `packages/db` or a tiny `packages/storage`), write key back into content JSON
+- [x] Interim: kana and words are spoken by the phone's own Japanese voice (`flutter_tts`); silent where the phone has none. The generated files below replace it
 - [ ] Bundle kana audio in app assets (tiny); stream vocab/sentence audio with on-device cache (`just_audio` + `flutter_cache_manager`)
 - [ ] Slow-speed replay button (turtle) on listening exercises
 - [ ] Correct/incorrect/complete SFX

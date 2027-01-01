@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:nihongo/core/sample_data.dart';
+import 'package:nihongo/features/content/course_provider.dart';
 
 const startingHearts = 5;
 const xpPerCorrect = 5;
@@ -65,6 +66,7 @@ class LessonResult {
     required this.duration,
     required this.kanaLearned,
     this.glyph = '',
+    this.label,
   });
 
   final int xp;
@@ -72,10 +74,20 @@ class LessonResult {
   /// Shown on the reward stamp.
   final String glyph;
 
+  /// Shown under the stamp; the screen has a default when null.
+  final String? label;
+
   /// 0..1, first-try answers over all answers.
   final double accuracy;
   final Duration duration;
   final int kanaLearned;
+}
+
+/// `lesson-hira-1-2` is shown as `HIRA · 1-2`.
+String lessonLabel(String lessonId) {
+  final parts = lessonId.split('-');
+  if (parts.length < 4) return lessonId;
+  return '${parts[1].toUpperCase()} · ${parts.sublist(2).join('-')}';
 }
 
 final NotifierProviderFamily<LessonController, LessonState, String>
@@ -91,7 +103,11 @@ class LessonController extends Notifier<LessonState> {
 
   @override
   LessonState build() => LessonState(
-    queue: sampleLesson(lessonId),
+    // Read once: a course that arrives mid-lesson must not restart it. The
+    // bundled sample plays when there is no course or no such lesson in it.
+    queue:
+        ref.read(courseProvider).value?.lesson(lessonId)?.exercises ??
+        sampleLesson(lessonId),
     index: 0,
     hearts: startingHearts,
     correct: 0,
@@ -120,14 +136,24 @@ class LessonController extends Notifier<LessonState> {
     }
   }
 
+  /// Moves past an ungraded card. XP, combo and accuracy stay as they are.
+  void advance() {
+    if (state.isFinished) return;
+    state = state.copyWith(index: state.index + 1);
+  }
+
   LessonResult result() {
     final answers = state.correct + state.mistakes;
+    final lesson = ref.read(courseProvider).value?.lesson(lessonId);
     return LessonResult(
       xp: state.xp,
       accuracy: answers == 0 ? 1 : state.correct / answers,
       duration: _clock().difference(state.startedAt),
       kanaLearned: {for (final e in state.queue) e.kana.char}.length,
-      glyph: state.queue.isEmpty ? '' : state.queue.last.kana.char,
+      glyph:
+          lesson?.glyph ??
+          (state.queue.isEmpty ? '' : state.queue.last.kana.char),
+      label: lesson == null ? null : lessonLabel(lesson.id),
     );
   }
 }

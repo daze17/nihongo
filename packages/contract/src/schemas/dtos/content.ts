@@ -6,6 +6,7 @@ export const ContentManifestResponseBody = z.object({
   publishedAt: z.iso.datetime(),
   counts: z.object({
     kana: z.number().int().nonnegative(),
+    words: z.number().int().nonnegative(),
     units: z.number().int().nonnegative(),
     lessons: z.number().int().nonnegative(),
   }),

@@ -1,5 +1,5 @@
 import { oc } from "@orpc/contract";
-import { Kana, Lesson, Unit } from "@repo/schema";
+import { Kana, Lesson, Unit, Word } from "@repo/schema";
 import { z } from "zod";
 
 import {
@@ -25,6 +25,15 @@ export const contentContract = {
       tags: ["content"],
     })
     .output(z.array(Kana)),
+  words: oc
+    .route({
+      method: "GET",
+      path: "/v1/content/words",
+      summary: "Words written in kana, for reading practice",
+      tags: ["content"],
+    })
+    .output(z.array(Word)),
+
   units: oc
     .route({
       method: "GET",

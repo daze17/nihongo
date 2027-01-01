@@ -41,16 +41,31 @@ class ApiClient {
     Map<String, Object?>? body,
   }) => _send('POST', path, body: body);
 
+  /// GETs a route that needs no sign-in (e.g. `/v1/content/units`) and
+  /// returns the decoded JSON, which may be a list.
+  Future<Object?> getPublic(String path) =>
+      _request('GET', path, signedIn: false);
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
     Map<String, Object?>? body,
+  }) async =>
+      (await _request(method, path, body: body))! as Map<String, dynamic>;
+
+  Future<Object?> _request(
+    String method,
+    String path, {
+    Map<String, Object?>? body,
+    bool signedIn = true,
   }) async {
-    final token = await accessToken();
-    if (token == null) throw const ApiException(401, 'not signed in');
+    final token = signedIn ? await accessToken() : null;
+    if (signedIn && token == null) {
+      throw const ApiException(401, 'not signed in');
+    }
     final request = http.Request(method, Uri.parse('$baseUrl$path'))
       ..headers.addAll({
-        'Authorization': 'Bearer $token',
+        'Authorization': ?token == null ? null : 'Bearer $token',
         'Accept': 'application/json',
         'Accept-Language': ?language?.call(),
       });
@@ -66,6 +81,6 @@ class ApiClient {
     if (response.statusCode != 200) {
       throw ApiException(response.statusCode, answer);
     }
-    return jsonDecode(answer) as Map<String, dynamic>;
+    return jsonDecode(answer);
   }
 }

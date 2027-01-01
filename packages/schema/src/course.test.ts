@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Exercise, Lesson, Unit } from "./course";
+import { Kana } from "./kana";
+import { Word } from "./word";
 
 const lesson = {
   id: "lesson-hira-1-1",
@@ -30,6 +32,43 @@ describe("course schemas", () => {
         .success,
     ).toBe(false);
     expect(Lesson.safeParse({ ...lesson, exercises: [] }).success).toBe(false);
+  });
+
+  it("accepts intro and word exercises", () => {
+    expect(
+      Exercise.safeParse({ type: "intro", itemId: "hira-a" }).success,
+    ).toBe(true);
+    const word = {
+      type: "word",
+      wordId: "word-hira-neko",
+      options: ["neko", "inu"],
+    };
+    expect(Exercise.parse(word)).toEqual(word);
+    expect(Exercise.safeParse({ ...word, wordId: "neko" }).success).toBe(false);
+  });
+
+  it("accepts a word and a kana with a mnemonic", () => {
+    const word = {
+      id: "word-hira-neko",
+      kana: "ねこ",
+      romaji: "neko",
+      meaning: { mn: "муур", en: "cat" },
+      itemIds: ["hira-ne", "hira-ko"],
+    };
+    expect(Word.parse(word)).toEqual(word);
+    expect(Word.safeParse({ ...word, itemIds: ["hira-ne"] }).success).toBe(
+      false,
+    );
+
+    const kana = {
+      id: "hira-a",
+      char: "あ",
+      romaji: "a",
+      script: "hiragana",
+      row: "a",
+      mnemonic: { mn: "а", en: "a" },
+    };
+    expect(Kana.parse(kana)).toEqual(kana);
   });
 
   it("checks unit and lesson ids", () => {

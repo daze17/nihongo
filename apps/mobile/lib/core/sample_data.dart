@@ -12,10 +12,22 @@ class Localized {
 }
 
 class Kana {
-  const new(this.char, this.romaji);
+  const new(this.char, this.romaji, {this.mnemonic});
 
   final String char;
   final String romaji;
+
+  /// A line tying the shape to the sound, shown when the character is new.
+  final Localized? mnemonic;
+}
+
+/// A word written in kana, read for practice.
+class Word {
+  const new({required this.kana, required this.romaji, required this.meaning});
+
+  final String kana;
+  final String romaji;
+  final Localized meaning;
 }
 
 const hiraganaRowA = [
@@ -402,6 +414,21 @@ class ChoiceExercise extends Exercise {
 
 class TraceExercise extends Exercise {
   const new(super.kana);
+}
+
+/// Presents a new character: sound and mnemonic. Not graded.
+class IntroExercise extends Exercise {
+  const new(super.kana);
+}
+
+/// Read [word] and pick its romaji. [kana] is the word's first character.
+class WordExercise extends Exercise {
+  const new(super.kana, this.word, this.options);
+
+  final Word word;
+
+  /// Romaji options, one of which is `word.romaji`.
+  final List<String> options;
 }
 
 List<Exercise> sampleLesson(String lessonId) => [

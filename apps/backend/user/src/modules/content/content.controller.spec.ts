@@ -17,7 +17,7 @@ const fakeService = (overrides: Partial<ContentService> = {}) =>
     manifest: async () => ({
       version: 3,
       publishedAt: "2026-10-24T00:00:00.000Z",
-      counts: { kana: 5, units: 1, lessons: 1 },
+      counts: { kana: 5, words: 1, units: 1, lessons: 1 },
     }),
     listKana: async () => [
       { id: "hira-a", char: "あ", romaji: "a", script: "hiragana", row: "a" },
@@ -58,6 +58,27 @@ describe("ContentController (contract)", () => {
       lesson,
     );
     expect(one).toHaveBeenCalledWith(lesson.id);
+  });
+
+  it("returns words, and rejects one that breaks the contract", async () => {
+    const word = {
+      id: "word-hira-neko",
+      kana: "ねこ",
+      romaji: "neko",
+      meaning: { mn: "муур", en: "cat" },
+      itemIds: ["hira-ne", "hira-ko"],
+    };
+    const good = new ContentController(
+      fakeService({ listWords: async () => [word] }),
+    );
+    await expect(call(good.router().words, undefined)).resolves.toEqual([word]);
+
+    const bad = new ContentController(
+      fakeService({ listWords: async () => [{ ...word, id: "neko" }] }),
+    );
+    await expect(call(bad.router().words, undefined)).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
   });
 
   it("rejects a lesson that breaks the contract", async () => {

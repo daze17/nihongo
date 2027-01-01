@@ -40,7 +40,7 @@ Read-only to clients and filled by the content pipeline. Each row stores the ful
 | ------------------ | ------------------------- | --------------------------------------------------------------------------------------------- |
 | `kana`             | `script`                  |                                                                                               |
 | `kanji`            | `jlpt`                    |                                                                                               |
-| `vocab`            | `jlpt`                    |                                                                                               |
+| `vocab`            | `jlpt`                    | Holds the course's reading-practice words (kana only) for now.                                |
 | `sentences`        |                           |                                                                                               |
 | `units`            | `position`                | Ordering of units in the course.                                                              |
 | `lessons`          | `unit_id`, `position`     | Ordering of lessons inside a unit.                                                            |

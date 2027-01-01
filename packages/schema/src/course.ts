@@ -1,11 +1,7 @@
 import { z } from "zod";
 
-/** Text shown to the learner, in both app languages. */
-export const LocalizedText = z.object({
-  mn: z.string().min(1),
-  en: z.string().min(1),
-});
-export type LocalizedText = z.infer<typeof LocalizedText>;
+import { LocalizedText } from "./text";
+import { WordId } from "./word";
 
 export const UnitId = z.string().regex(/^unit-[a-z0-9]+(-[a-z0-9]+)*$/);
 export const LessonId = z.string().regex(/^lesson-[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -28,9 +24,29 @@ export const TraceExercise = z.object({
 });
 export type TraceExercise = z.infer<typeof TraceExercise>;
 
+/** An ungraded card that presents a new item: its sound and mnemonic. */
+export const IntroExercise = z.object({
+  type: z.literal("intro"),
+  itemId: z.string().min(1),
+});
+export type IntroExercise = z.infer<typeof IntroExercise>;
+
+/**
+ * Read a word written in kana and pick its romaji. The right answer is the
+ * word's own romaji.
+ */
+export const WordExercise = z.object({
+  type: z.literal("word"),
+  wordId: WordId,
+  options: z.array(z.string().min(1)).min(2).max(4),
+});
+export type WordExercise = z.infer<typeof WordExercise>;
+
 export const Exercise = z.discriminatedUnion("type", [
+  IntroExercise,
   ChoiceExercise,
   TraceExercise,
+  WordExercise,
 ]);
 export type Exercise = z.infer<typeof Exercise>;
 
